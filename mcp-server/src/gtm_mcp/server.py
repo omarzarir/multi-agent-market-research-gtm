@@ -102,6 +102,9 @@ async def search_market_information(
     return out
 
 
+from . import tools  # noqa: E402,F401  (registers tools 2-7)
+
+
 def main() -> None:
     settings = get_settings()
     configure_logging()
