@@ -1,0 +1,25 @@
+# secrets
+.env
+*.pem
+*.key
+credentials*.json
+token*.json
+service-account*.json
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+# node
+node_modules/
+# local data
+*.db
+*.sqlite3
+data/
+output/generated-reports/*
+!output/generated-reports/.gitkeep
+# os / editor
+.DS_Store
+.idea/
+.vscode/
