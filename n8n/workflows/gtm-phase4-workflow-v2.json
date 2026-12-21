@@ -1,0 +1,451 @@
+{
+ "name": "GTM Research - Implementation A (n8n) - Phase 4 skeleton v2",
+ "nodes": [
+  {
+   "parameters": {},
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    0,
+    180
+   ],
+   "id": "d62cba9b-299d-589c-acae-395cb13947f0",
+   "name": "Manual Trigger"
+  },
+  {
+   "parameters": {
+    "jsCode": "// SAMPLE DATA for testing only. This is a fictional product, not real research input.\nreturn [{ json: {\n  _label: 'SAMPLE BRIEF - fictional product used for testing',\n  brief: {\n    company_name: 'SAMPLE: InvoiceBuddy',\n    product_description: 'A fictional mobile-first invoicing and GST billing app for small retail shops in India.',\n    industry: 'SaaS / accounting and billing software',\n    geography: 'India',\n    target_customers: 'Small retailers with 1 to 10 employees',\n    goal: 'Plan the first 90 days of a go-to-market launch.',\n    known_competitors: ['Zoho Books', 'Vyapar'],\n    constraints: { max_searches: 15, budget_usd: 2 }\n  }\n} }];\n"
+   },
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    220,
+    180
+   ],
+   "id": "d7018b0a-91fe-5618-92fe-53d321420d1e",
+   "name": "Sample Brief",
+   "notes": "SAMPLE DATA. Fictional product for pipeline testing only."
+  },
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "gtm-brief",
+    "responseMode": "responseNode",
+    "options": {}
+   },
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    420
+   ],
+   "id": "075782fb-c3c4-5db8-bcdd-b401abc81498",
+   "name": "Webhook Brief",
+   "webhookId": "e184846c-71a4-559d-a30f-b46a43e8ea77"
+  },
+  {
+   "parameters": {
+    "jsCode": "const item = $input.first().json;\nconst raw = item.brief || item.body || item;\nconst need = { company_name: 2, product_description: 20, industry: 3, geography: 2, goal: 10 };\nconst problems = [];\nconst brief = {};\nfor (const [k, min] of Object.entries(need)) {\n  const v = typeof raw[k] === 'string' ? raw[k].trim() : '';\n  if (v.length < min) problems.push(k + ' is required (at least ' + min + ' characters)');\n  brief[k] = v;\n}\nbrief.target_customers = typeof raw.target_customers === 'string' ? raw.target_customers.trim() : '';\nbrief.known_competitors = Array.isArray(raw.known_competitors)\n  ? raw.known_competitors.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim()).slice(0, 20)\n  : [];\nif (problems.length) throw new Error('Invalid brief: ' + problems.join('; '));\nconst c = raw.constraints || {};\nconst limits = {\n  max_searches: Number.isInteger(c.max_searches) && c.max_searches > 0 && c.max_searches <= 50 ? c.max_searches : 15,\n  budget_usd: typeof c.budget_usd === 'number' && c.budget_usd > 0 && c.budget_usd <= 100 ? c.budget_usd : 2\n};\nconst run_id = 'run-' + new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14) + '-' + Math.random().toString(36).slice(2, 6);\nreturn [{ json: { run_id, started_at: new Date().toISOString(), data_label: item._label || null, brief, limits } }];\n"
+   },
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    440,
+    300
+   ],
+   "id": "fd062627-45b2-5e2a-b5ac-9e7cf3d67560",
+   "name": "Validate Brief",
+   "notes": "Checks required fields, applies limits, creates run_id."
+  },
+  {
+   "parameters": {
+    "promptType": "define",
+    "text": "={{ \"Create the research plan for this brief:\\n\" + JSON.stringify($json.brief, null, 2) }}",
+    "options": {
+     "systemMessage": "You are the Head Planner of a market-research team made of a Research Agent, an Analyst Agent and a Strategy Agent. Given a business brief, produce the research plan. Do NOT answer the questions and do NOT invent facts.\nOutput ONLY one JSON object. No prose before or after it, no markdown code fences. Use double quotes, no trailing commas, no comments.\nShape:\n{\"research_questions\":[{\"id\":\"Q1\",\"question\":\"...\",\"priority\":\"high|medium|low\"}],\"competitor_focus\":[\"types or names of competitors to investigate\"],\"pricing_research_needed\":true,\"risks\":[\"research risks or likely data gaps\"]}\nRules: 5 to 10 research questions covering market size and growth, customer segments and needs, direct and indirect competitors, pricing, sales and marketing channels, and relevant regulation. Every question must be answerable from public web sources."
+    }
+   },
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 2,
+   "position": [
+    660,
+    300
+   ],
+   "id": "38adfd46-a47d-50e9-8dd8-360cf5190730",
+   "name": "Head Planner",
+   "notes": "Plans the research. JSON only.",
+   "retryOnFail": true,
+   "maxTries": 3,
+   "waitBetweenTries": 5000
+  },
+  {
+   "parameters": {
+    "jsCode": "function sanitizeJsonStrings(s) {\n  // Escapes raw control characters (newline, tab, etc.) that appear INSIDE JSON string values.\n  let out = '', inStr = false, esc = false;\n  for (const ch of s) {\n    if (inStr) {\n      if (esc) { out += ch; esc = false; }\n      else if (ch === '\\\\') { out += ch; esc = true; }\n      else if (ch === '\"') { out += ch; inStr = false; }\n      else if (ch === '\\n') out += '\\\\n';\n      else if (ch === '\\r') out += '\\\\r';\n      else if (ch === '\\t') out += '\\\\t';\n      else if (ch.charCodeAt(0) < 0x20) out += '\\\\u' + ch.charCodeAt(0).toString(16).padStart(4, '0');\n      else out += ch;\n    } else { if (ch === '\"') inStr = true; out += ch; }\n  }\n  return out;\n}\nfunction extractJson(text) {\n  if (typeof text !== 'string') throw new Error('Agent returned no text output');\n  const t = text.trim();\n  const a = t.indexOf('{'), b = t.lastIndexOf('}');\n  if (a === -1 || b <= a) throw new Error('No JSON object found in agent output: ' + t.slice(0, 200));\n  const body = t.slice(a, b + 1);\n  try { return JSON.parse(body); }\n  catch (e1) {\n    try { return JSON.parse(sanitizeJsonStrings(body)); }\n    catch (e2) { throw new Error('Agent output is not valid JSON: ' + e1.message); }\n  }\n}\n\nconst prev = $('Validate Brief').first().json;\nconst plan = extractJson($input.first().json.output);\nconst qs = Array.isArray(plan.research_questions) ? plan.research_questions : [];\nif (qs.length < 3) throw new Error('Plan needs at least 3 research_questions, got ' + qs.length);\nqs.forEach((q, i) => {\n  if (!q || typeof q.question !== 'string' || q.question.length < 10) throw new Error('research_questions[' + i + '] has no question text');\n  q.id = q.id || ('Q' + (i + 1));\n});\nfor (const k of ['competitor_focus', 'risks']) if (!Array.isArray(plan[k])) plan[k] = [];\nreturn [{ json: { ...prev, plan } }];\n"
+   },
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    880,
+    300
+   ],
+   "id": "dac427d2-56a4-5a12-b525-ea981bbbe3f4",
+   "name": "Parse Plan",
+   "notes": "Parses and validates the plan."
+  },
+  {
+   "parameters": {
+    "promptType": "define",
+    "text": "={{ \"BRIEF:\\n\" + JSON.stringify($json.brief, null, 2) + \"\\n\\nRESEARCH QUESTIONS:\\n\" + JSON.stringify($json.plan.research_questions, null, 2) + \"\\n\\nTOOLS CONNECTED: NONE (pipeline test). Follow your rules for the no-tools case.\" }}",
+    "options": {
+     "systemMessage": "You are the Research Agent. Your only job is to collect evidence for the research questions. You may report a fact ONLY if it came from a tool result in this conversation. If you have no tools or no tool results, you MUST return an empty evidence list and explain what is missing. NEVER invent sources, URLs, statistics, prices, quotes or evidence IDs.\nOutput ONLY one JSON object. No prose before or after it, no markdown code fences. Use double quotes, no trailing commas, no comments.\nShape:\n{\"evidence\":[{\"evidence_id\":\"EV-XXXXXXXXXX\",\"claim\":\"...\",\"source_url\":\"https://...\",\"quote\":\"...\",\"published_date\":null,\"quality_tier\":\"primary|top_tier|secondary|unknown\"}],\"gaps\":[\"research questions you could not answer\"],\"notes\":\"short note\"}\nAn evidence_id must be the id returned by the save_research_evidence tool, never one you made up."
+    }
+   },
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 2,
+   "position": [
+    1100,
+    300
+   ],
+   "id": "c6c32cef-9dee-51d2-99a8-459f0898dd3b",
+   "name": "Research Agent",
+   "notes": "PHASE 4: no tools connected. Must return empty evidence. Phase 5 adds MCP tools.",
+   "retryOnFail": true,
+   "maxTries": 3,
+   "waitBetweenTries": 5000
+  },
+  {
+   "parameters": {
+    "jsCode": "function sanitizeJsonStrings(s) {\n  // Escapes raw control characters (newline, tab, etc.) that appear INSIDE JSON string values.\n  let out = '', inStr = false, esc = false;\n  for (const ch of s) {\n    if (inStr) {\n      if (esc) { out += ch; esc = false; }\n      else if (ch === '\\\\') { out += ch; esc = true; }\n      else if (ch === '\"') { out += ch; inStr = false; }\n      else if (ch === '\\n') out += '\\\\n';\n      else if (ch === '\\r') out += '\\\\r';\n      else if (ch === '\\t') out += '\\\\t';\n      else if (ch.charCodeAt(0) < 0x20) out += '\\\\u' + ch.charCodeAt(0).toString(16).padStart(4, '0');\n      else out += ch;\n    } else { if (ch === '\"') inStr = true; out += ch; }\n  }\n  return out;\n}\nfunction extractJson(text) {\n  if (typeof text !== 'string') throw new Error('Agent returned no text output');\n  const t = text.trim();\n  const a = t.indexOf('{'), b = t.lastIndexOf('}');\n  if (a === -1 || b <= a) throw new Error('No JSON object found in agent output: ' + t.slice(0, 200));\n  const body = t.slice(a, b + 1);\n  try { return JSON.parse(body); }\n  catch (e1) {\n    try { return JSON.parse(sanitizeJsonStrings(body)); }\n    catch (e2) { throw new Error('Agent output is not valid JSON: ' + e1.message); }\n  }\n}\n\n// PHASE 4 ONLY: no research tools are connected yet, so the Research Agent must return NO evidence.\n// Any evidence it returns here is flagged as suspected fabrication. Replaced in Phase 5.\nconst prev = $('Parse Plan').first().json;\nconst r = extractJson($input.first().json.output);\nconst evidence = Array.isArray(r.evidence) ? r.evidence : [];\nconst idRe = /^EV-[A-Z0-9]{10}$/;\nconst bad = [];\nevidence.forEach((e, i) => {\n  if (!e || !idRe.test(String(e.evidence_id || ''))) bad.push('evidence[' + i + '] has an invalid evidence_id');\n  else if (typeof e.source_url !== 'string' || !/^https?:\\/\\//.test(e.source_url)) bad.push('evidence[' + i + '] has no valid source_url');\n  else if (typeof e.claim !== 'string' || e.claim.length < 5) bad.push('evidence[' + i + '] has no claim');\n});\nconst gaps = Array.isArray(r.gaps) ? r.gaps : [];\nreturn [{ json: { ...prev,\n  research_raw: { evidence_count: evidence.length, gaps, notes: typeof r.notes === 'string' ? r.notes : '' },\n  research_check: { tools_connected: false, evidence_count: evidence.length, fabrication_suspected: evidence.length > 0, invalid_items: bad }\n} }];\n"
+   },
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1320,
+    300
+   ],
+   "id": "8daf42b8-8be1-530e-9f82-8d571808583e",
+   "name": "Parse Evidence",
+   "notes": "PHASE 4 ONLY: flags any evidence as suspected fabrication. Replaced in Phase 5."
+  },
+  {
+   "parameters": {
+    "jsCode": "// MOCK DATA. Fictional placeholders so the Analyst and Strategy agents can be tested in Phase 4.\n// NOT real research. This node is removed in Phase 5 when real evidence comes from the MCP server.\nconst prev = $('Parse Evidence').first().json;\nconst mk = (n, claim, tier) => ({\n  evidence_id: 'EV-MOCK' + String(n).padStart(6, '0'),\n  claim: 'MOCK: ' + claim,\n  source_url: 'https://example.com/mock-source-' + n,\n  quote: 'MOCK quote ' + n,\n  published_date: null,\n  quality_tier: tier\n});\nconst evidence = [\n  mk(1, 'MockCompetitor A offers a free plan and paid plans starting at 10 USD per user per month.', 'secondary'),\n  mk(2, 'MockCompetitor B targets small retailers and bundles GST billing with inventory.', 'primary'),\n  mk(3, 'MockCompetitor C charges a flat 15 USD per month with limited invoices.', 'primary'),\n  mk(4, 'MOCK market report says the small-business billing software market is growing.', 'top_tier'),\n  mk(5, 'MOCK survey says many small retailers still use paper or spreadsheets for billing.', 'top_tier'),\n  mk(6, 'MockCompetitor A is praised for ease of use but criticised for slow support.', 'secondary'),\n  mk(7, 'MockCompetitor B has a mobile app but a weak onboarding flow.', 'secondary'),\n  mk(8, 'MOCK regulation note says e-invoicing rules apply above a turnover threshold.', 'top_tier'),\n  mk(9, 'MOCK channel data says WhatsApp and local reseller networks drive small-shop adoption.', 'secondary'),\n  mk(10, 'MockCompetitor C has no regional-language support.', 'secondary')\n];\nreturn [{ json: { ...prev, evidence, evidence_source: 'MOCK', data_label: 'MOCK EVIDENCE - NOT REAL RESEARCH' } }];\n"
+   },
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1540,
+    300
+   ],
+   "id": "1cad4288-5d8d-5552-8979-8abc54531c22",
+   "name": "Load MOCK Evidence",
+   "notes": "MOCK DATA, NOT REAL RESEARCH. Removed in Phase 5."
+  },
+  {
+   "parameters": {
+    "promptType": "define",
+    "text": "={{ \"BRIEF:\\n\" + JSON.stringify($json.brief, null, 2) + \"\\n\\nEVIDENCE (the only facts you may use):\\n\" + JSON.stringify($json.evidence, null, 2) }}",
+    "options": {
+     "systemMessage": "You are the Analyst Agent. You receive a business brief and an EVIDENCE set. Use ONLY the evidence provided: no outside knowledge, no guessing. Every analytical point must carry an evidence_ids array listing the evidence IDs that support it, and every ID must exist in the evidence set. If the evidence cannot support a point, do not state it; add it to gaps instead.\nOutput ONLY one JSON object. No prose before or after it, no markdown code fences. Use double quotes, no trailing commas, no comments.\nShape (every object marked [cited] must have a non-empty evidence_ids array):\n{\"competitor_table\":[{\"competitor\":\"\",\"positioning\":\"\",\"strengths\":[\"\"],\"weaknesses\":[\"\"],\"pricing\":\"\",\"evidence_ids\":[\"EV-...\"]}],\"pricing_matrix\":[{\"competitor\":\"\",\"plan\":\"\",\"price\":\"\",\"evidence_ids\":[\"EV-...\"]}],\"swot\":{\"strengths\":[{\"point\":\"\",\"evidence_ids\":[]}],\"weaknesses\":[...],\"opportunities\":[...],\"threats\":[...]},\"marketing_mix\":{\"product\":[{\"point\":\"\",\"evidence_ids\":[]}],\"price\":[...],\"place\":[...],\"promotion\":[...],\"people\":[...],\"process\":[...],\"physical_evidence\":[...]},\"key_findings\":[{\"point\":\"\",\"evidence_ids\":[]}],\"gaps\":[\"what the evidence could not answer\"]}\npricing_matrix may be an empty list if the evidence has no prices. Every other section must have at least one item. Never state a price that is not in the evidence."
+    }
+   },
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 2,
+   "position": [
+    1760,
+    300
+   ],
+   "id": "66ae9ee5-5410-54c9-a83e-9c1cb4bda23f",
+   "name": "Analyst Agent",
+   "notes": "Competitor table, pricing matrix, SWOT, 7P. Cites evidence IDs.",
+   "retryOnFail": true,
+   "maxTries": 3,
+   "waitBetweenTries": 5000
+  },
+  {
+   "parameters": {
+    "jsCode": "function sanitizeJsonStrings(s) {\n  // Escapes raw control characters (newline, tab, etc.) that appear INSIDE JSON string values.\n  let out = '', inStr = false, esc = false;\n  for (const ch of s) {\n    if (inStr) {\n      if (esc) { out += ch; esc = false; }\n      else if (ch === '\\\\') { out += ch; esc = true; }\n      else if (ch === '\"') { out += ch; inStr = false; }\n      else if (ch === '\\n') out += '\\\\n';\n      else if (ch === '\\r') out += '\\\\r';\n      else if (ch === '\\t') out += '\\\\t';\n      else if (ch.charCodeAt(0) < 0x20) out += '\\\\u' + ch.charCodeAt(0).toString(16).padStart(4, '0');\n      else out += ch;\n    } else { if (ch === '\"') inStr = true; out += ch; }\n  }\n  return out;\n}\nfunction extractJson(text) {\n  if (typeof text !== 'string') throw new Error('Agent returned no text output');\n  const t = text.trim();\n  const a = t.indexOf('{'), b = t.lastIndexOf('}');\n  if (a === -1 || b <= a) throw new Error('No JSON object found in agent output: ' + t.slice(0, 200));\n  const body = t.slice(a, b + 1);\n  try { return JSON.parse(body); }\n  catch (e1) {\n    try { return JSON.parse(sanitizeJsonStrings(body)); }\n    catch (e2) { throw new Error('Agent output is not valid JSON: ' + e1.message); }\n  }\n}\n\nconst prev = $('Load MOCK Evidence').first().json;\nconst a = extractJson($input.first().json.output);\nconst arr = (x) => Array.isArray(x) ? x : [];\nconst missing = [];\nif (arr(a.competitor_table).length < 1) missing.push('competitor_table');\nif (!Array.isArray(a.pricing_matrix)) missing.push('pricing_matrix');\nif (!a.swot || typeof a.swot !== 'object') missing.push('swot');\nelse for (const k of ['strengths', 'weaknesses', 'opportunities', 'threats']) if (!Array.isArray(a.swot[k])) missing.push('swot.' + k);\nconst mixKeys = ['product', 'price', 'place', 'promotion', 'people', 'process', 'physical_evidence'];\nif (!a.marketing_mix || typeof a.marketing_mix !== 'object') missing.push('marketing_mix');\nelse for (const k of mixKeys) if (!Array.isArray(a.marketing_mix[k])) missing.push('marketing_mix.' + k);\nif (arr(a.key_findings).length < 1) missing.push('key_findings');\nif (!Array.isArray(a.gaps)) a.gaps = [];\nif (missing.length) throw new Error('Analysis is missing or malformed: ' + missing.join(', '));\nconst known = new Set(prev.evidence.map(e => e.evidence_id));\nconst claims = [\n  ...a.competitor_table, ...a.pricing_matrix, ...a.swot.strengths, ...a.swot.weaknesses,\n  ...a.swot.opportunities, ...a.swot.threats, ...mixKeys.flatMap(k => a.marketing_mix[k]), ...a.key_findings\n];\nlet uncited = 0; const unresolved = new Set();\nfor (const c of claims) {\n  const ids = c && Array.isArray(c.evidence_ids) ? c.evidence_ids : [];\n  if (ids.length === 0) uncited++;\n  ids.forEach(id => { if (!known.has(id)) unresolved.add(id); });\n}\nreturn [{ json: { ...prev, analysis: a, analysis_check: { claims: claims.length, uncited, unresolved_ids: [...unresolved] } } }];\n"
+   },
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1980,
+    300
+   ],
+   "id": "26e8a747-e59e-52ce-8d99-881fe87c3f64",
+   "name": "Parse Analysis",
+   "notes": "Validates sections and checks every cited ID exists."
+  },
+  {
+   "parameters": {
+    "promptType": "define",
+    "text": "={{ \"BRIEF:\\n\" + JSON.stringify($json.brief, null, 2) + \"\\n\\nANALYSIS:\\n\" + JSON.stringify($json.analysis, null, 2) + \"\\n\\nEVIDENCE (cite these IDs only):\\n\" + JSON.stringify($json.evidence, null, 2) }}",
+    "options": {
+     "systemMessage": "You are the Strategy Agent. You receive a business brief, the Analyst's analysis and the EVIDENCE set. Build a go-to-market plan grounded in them. Every ICP, the value proposition, every messaging item and every channel must carry evidence_ids that exist in the evidence set. Anything you cannot support from evidence must go under assumptions and be labelled as an assumption. Never invent statistics or prices.\nOutput ONLY one JSON object. No prose before or after it, no markdown code fences. Use double quotes, no trailing commas, no comments.\nShape:\n{\"icps\":[{\"name\":\"\",\"description\":\"\",\"pain_points\":[\"\"],\"evidence_ids\":[\"EV-...\"]}],\"value_proposition\":{\"statement\":\"\",\"evidence_ids\":[\"EV-...\"]},\"messaging\":[{\"audience\":\"\",\"message\":\"\",\"evidence_ids\":[\"EV-...\"]}],\"channels\":[{\"channel\":\"\",\"rationale\":\"\",\"evidence_ids\":[\"EV-...\"]}],\"launch_plan\":{\"days_0_30\":[\"action\"],\"days_31_60\":[\"action\"],\"days_61_90\":[\"action\"]},\"kpis\":[{\"name\":\"\",\"target\":\"\",\"how_measured\":\"\"}],\"assumptions\":[\"clearly labelled assumptions\"],\"risks\":[\"\"]}"
+    }
+   },
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 2,
+   "position": [
+    2200,
+    300
+   ],
+   "id": "538c1d26-460e-5174-a90d-0915da1f182f",
+   "name": "Strategy Agent",
+   "notes": "ICP, value proposition, messaging, channels, 30/60/90, KPIs.",
+   "retryOnFail": true,
+   "maxTries": 3,
+   "waitBetweenTries": 5000
+  },
+  {
+   "parameters": {
+    "jsCode": "function sanitizeJsonStrings(s) {\n  // Escapes raw control characters (newline, tab, etc.) that appear INSIDE JSON string values.\n  let out = '', inStr = false, esc = false;\n  for (const ch of s) {\n    if (inStr) {\n      if (esc) { out += ch; esc = false; }\n      else if (ch === '\\\\') { out += ch; esc = true; }\n      else if (ch === '\"') { out += ch; inStr = false; }\n      else if (ch === '\\n') out += '\\\\n';\n      else if (ch === '\\r') out += '\\\\r';\n      else if (ch === '\\t') out += '\\\\t';\n      else if (ch.charCodeAt(0) < 0x20) out += '\\\\u' + ch.charCodeAt(0).toString(16).padStart(4, '0');\n      else out += ch;\n    } else { if (ch === '\"') inStr = true; out += ch; }\n  }\n  return out;\n}\nfunction extractJson(text) {\n  if (typeof text !== 'string') throw new Error('Agent returned no text output');\n  const t = text.trim();\n  const a = t.indexOf('{'), b = t.lastIndexOf('}');\n  if (a === -1 || b <= a) throw new Error('No JSON object found in agent output: ' + t.slice(0, 200));\n  const body = t.slice(a, b + 1);\n  try { return JSON.parse(body); }\n  catch (e1) {\n    try { return JSON.parse(sanitizeJsonStrings(body)); }\n    catch (e2) { throw new Error('Agent output is not valid JSON: ' + e1.message); }\n  }\n}\n\nconst prev = $('Parse Analysis').first().json;\nconst s = extractJson($input.first().json.output);\nconst arr = (x) => Array.isArray(x) ? x : [];\nconst missing = [];\nif (arr(s.icps).length < 1) missing.push('icps');\nif (!s.value_proposition || typeof s.value_proposition.statement !== 'string') missing.push('value_proposition.statement');\nif (arr(s.messaging).length < 1) missing.push('messaging');\nif (arr(s.channels).length < 1) missing.push('channels');\nif (!s.launch_plan || typeof s.launch_plan !== 'object') missing.push('launch_plan');\nelse for (const k of ['days_0_30', 'days_31_60', 'days_61_90']) if (arr(s.launch_plan[k]).length < 1) missing.push('launch_plan.' + k);\nif (arr(s.kpis).length < 1) missing.push('kpis');\nfor (const k of ['assumptions', 'risks']) if (!Array.isArray(s[k])) s[k] = [];\nif (missing.length) throw new Error('Strategy is missing or malformed: ' + missing.join(', '));\nconst known = new Set(prev.evidence.map(e => e.evidence_id));\nconst claims = [...s.icps, s.value_proposition, ...s.messaging, ...s.channels];\nlet uncited = 0; const unresolved = new Set();\nfor (const c of claims) {\n  const ids = c && Array.isArray(c.evidence_ids) ? c.evidence_ids : [];\n  if (ids.length === 0) uncited++;\n  ids.forEach(id => { if (!known.has(id)) unresolved.add(id); });\n}\nreturn [{ json: { ...prev, strategy: s, strategy_check: { claims: claims.length, uncited, unresolved_ids: [...unresolved] } } }];\n"
+   },
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2420,
+    300
+   ],
+   "id": "a8fc77b3-87e2-59f4-a308-fe8dc31c174f",
+   "name": "Parse Strategy",
+   "notes": "Validates sections and checks every cited ID exists."
+  },
+  {
+   "parameters": {
+    "jsCode": "const prev = $('Parse Strategy').first().json;\nconst a = prev.analysis_check, s = prev.strategy_check;\nconst claims = a.claims + s.claims;\nconst uncited = a.uncited + s.uncited;\nconst unresolved = [...new Set([...a.unresolved_ids, ...s.unresolved_ids])];\nconst rate = claims ? (claims - uncited) / claims : 0;\nconst issues = [];\nif (unresolved.length) issues.push('Unresolved evidence IDs (cited but not in the evidence set): ' + unresolved.join(', '));\nif (rate < 0.9) issues.push('Citation rate ' + Math.round(rate * 100) + '% is below the 90% requirement');\nconst warnings = [];\nif (prev.evidence_source === 'MOCK') warnings.push('Evidence is MOCK data. This output is a pipeline test, not research.');\nif (prev.research_check && prev.research_check.fabrication_suspected) warnings.push('Research Agent returned evidence although no tools were connected: suspected fabrication.');\nconst latency_seconds = Math.round((Date.now() - new Date(prev.started_at).getTime()) / 100) / 10;\nreturn [{ json: {\n  run_id: prev.run_id,\n  status: issues.length ? 'needs_review' : 'completed',\n  data_label: prev.data_label,\n  warnings,\n  validation: { passed: issues.length === 0, issues,\n    stats: { claims, uncited, citation_rate: Math.round(rate * 1000) / 1000, unresolved_ids: unresolved.length, evidence_items: prev.evidence.length } },\n  latency_seconds,\n  brief: prev.brief, plan: prev.plan, evidence: prev.evidence, analysis: prev.analysis, strategy: prev.strategy\n} }];\n"
+   },
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2640,
+    300
+   ],
+   "id": "a25b5a31-b3ca-5bbb-8cf8-6ab64edff990",
+   "name": "Final Validation Gate",
+   "notes": "Citation rate, unresolved IDs, status, latency."
+  },
+  {
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ JSON.stringify($json) }}",
+    "options": {}
+   },
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    2860,
+    300
+   ],
+   "id": "72aab589-10e4-5816-8ef5-4ea0f88ec36d",
+   "name": "Respond to Webhook"
+  },
+  {
+   "parameters": {
+    "modelName": "models/gemini-3.5-flash-lite",
+    "options": {
+     "temperature": 0.2
+    }
+   },
+   "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+   "typeVersion": 1,
+   "position": [
+    1320,
+    560
+   ],
+   "id": "534efa7b-3226-5e4a-bfb8-8d02fbe3c55a",
+   "name": "Gemini Chat Model",
+   "notes": "Select your credential. Model models/gemini-3.5-flash-lite worked on the author key; change it in the dropdown if yours differs. Shared by all four agents."
+  }
+ ],
+ "connections": {
+  "Manual Trigger": {
+   "main": [
+    [
+     {
+      "node": "Sample Brief",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Sample Brief": {
+   "main": [
+    [
+     {
+      "node": "Validate Brief",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Webhook Brief": {
+   "main": [
+    [
+     {
+      "node": "Validate Brief",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Validate Brief": {
+   "main": [
+    [
+     {
+      "node": "Head Planner",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Head Planner": {
+   "main": [
+    [
+     {
+      "node": "Parse Plan",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Parse Plan": {
+   "main": [
+    [
+     {
+      "node": "Research Agent",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Research Agent": {
+   "main": [
+    [
+     {
+      "node": "Parse Evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Parse Evidence": {
+   "main": [
+    [
+     {
+      "node": "Load MOCK Evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Load MOCK Evidence": {
+   "main": [
+    [
+     {
+      "node": "Analyst Agent",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Analyst Agent": {
+   "main": [
+    [
+     {
+      "node": "Parse Analysis",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Parse Analysis": {
+   "main": [
+    [
+     {
+      "node": "Strategy Agent",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Strategy Agent": {
+   "main": [
+    [
+     {
+      "node": "Parse Strategy",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Parse Strategy": {
+   "main": [
+    [
+     {
+      "node": "Final Validation Gate",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Final Validation Gate": {
+   "main": [
+    [
+     {
+      "node": "Respond to Webhook",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Gemini Chat Model": {
+   "ai_languageModel": [
+    [
+     {
+      "node": "Head Planner",
+      "type": "ai_languageModel",
+      "index": 0
+     },
+     {
+      "node": "Research Agent",
+      "type": "ai_languageModel",
+      "index": 0
+     },
+     {
+      "node": "Analyst Agent",
+      "type": "ai_languageModel",
+      "index": 0
+     },
+     {
+      "node": "Strategy Agent",
+      "type": "ai_languageModel",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "active": false,
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "pinData": {},
+ "meta": {
+  "templateCredsSetupCompleted": false
+ }
+}
