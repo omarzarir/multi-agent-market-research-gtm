@@ -91,8 +91,8 @@ def _clean_title(title: str) -> str:
 async def search_competitors(
     product_description: Annotated[str, Field(min_length=10, max_length=1000,
                                               description="What the product does and who it is for")],
-    industry: Annotated[str | None, Field(max_length=200)] = None,
-    geography: Annotated[str | None, Field(max_length=100)] = None,
+    industry: Annotated[str, Field(max_length=200)] = "",
+    geography: Annotated[str, Field(max_length=100)] = "",
     known_competitors: Annotated[list[str], Field(max_length=20,
                                                   description="Competitors already known")] = [],
     num_results: Annotated[int, Field(ge=1, le=10)] = 8,
@@ -140,8 +140,8 @@ async def search_competitors(
           annotations=ToolAnnotations(read_only_hint=True, open_world_hint=True))
 async def get_competitor_information(
     competitor_name: Annotated[str, Field(min_length=2, max_length=120)],
-    website: Annotated[str | None, Field(max_length=2048,
-                                         description="Competitor's own site, if known")] = None,
+    website: Annotated[str, Field(max_length=2048,
+                                         description="Competitor's own site, if known")] = "",
     num_results: Annotated[int, Field(ge=1, le=10)] = 5,
 ) -> CompetitorInfoOutput:
     """Collect cited facts about one competitor.
@@ -149,6 +149,7 @@ async def get_competitor_information(
     Each fact is a verbatim search snippet with its source URL and quality tier. Pages on
     the competitor's own domain are tiered 'primary'. Nothing is summarised or invented.
     """
+    website = website or None
     if website is not None:
         from .schemas import GetCompetitorInput
         try:
@@ -290,8 +291,8 @@ async def validate_source_url(
           annotations=ToolAnnotations(read_only_hint=True, open_world_hint=True))
 async def collect_pricing_information(
     product_name: Annotated[str, Field(min_length=2, max_length=120)],
-    website: Annotated[str | None, Field(max_length=2048,
-                                         description="Vendor site, if known")] = None,
+    website: Annotated[str, Field(max_length=2048,
+                                         description="Vendor site, if known")] = "",
     num_results: Annotated[int, Field(ge=1, le=10)] = 5,
 ) -> CollectPricingOutput:
     """Find price mentions for a product, each with its source URL.
@@ -300,6 +301,7 @@ async def collect_pricing_information(
     given, from the vendor's own pricing page. Prices change: always cite the source and
     date. If no price is found the list is empty; no price is ever estimated.
     """
+    website = website or None
     if website is not None:
         from .schemas import CollectPricingInput
         try:
@@ -367,8 +369,8 @@ async def save_research_evidence(
     url: Annotated[str, Field(max_length=2048, description="Source URL supporting the claim")],
     claim: Annotated[str, Field(min_length=5, max_length=1000)],
     quote: Annotated[str, Field(max_length=1000, description="Supporting text from the source")] = "",
-    title: Annotated[str | None, Field(max_length=300)] = None,
-    published_date: Annotated[str | None, Field(max_length=40)] = None,
+    title: Annotated[str, Field(max_length=300)] = "",
+    published_date: Annotated[str, Field(max_length=40)] = "",
 ) -> SaveEvidenceOutput:
     """Store a claim with its source in the evidence database and return an evidence id.
 
@@ -377,7 +379,7 @@ async def save_research_evidence(
     from .schemas import SaveEvidenceInput
     try:
         data = SaveEvidenceInput(run_id=run_id, url=url, claim=claim, quote=quote,
-                                 title=title, published_date=published_date)
+                                 title=title or None, published_date=published_date or None)
     except ValueError as exc:
         raise ToolError(str(exc)) from exc
     tier = classify_url(data.url)

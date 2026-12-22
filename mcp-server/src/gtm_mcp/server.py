@@ -49,8 +49,8 @@ async def search_market_information(
                                 description="Search query about a market, trend or statistic")],
     num_results: Annotated[int, Field(ge=1, le=10, description="Results to return")] = 5,
     date_range: Annotated[DateRange, Field(description="Recency filter")] = "any",
-    location: Annotated[str | None, Field(max_length=100,
-                                          description="Geography, e.g. 'India'")] = None,
+    location: Annotated[str, Field(max_length=100,
+                                          description="Geography, e.g. 'India'")] = "",
 ) -> SearchOutput:
     """Search the web (via SerpAPI) for market information and return cited results.
 
@@ -71,7 +71,7 @@ async def search_market_information(
     try:
         organic, latency_ms = await serpapi_search(
             settings, query=query, num_results=num_results,
-            date_range=date_range, location=location,
+            date_range=date_range, location=location or None,
         )
     except SerpApiError as exc:
         db.log_usage(tool="search_market_information", provider="serpapi", ok=False, latency_ms=0)
