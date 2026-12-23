@@ -76,7 +76,9 @@ def build_research_crew(llm: Any, brief: Brief, plan: Plan, limits: Limits,
         sites = (f"OFFICIAL SITES (given by the user): {listed}\n"
                  "For competitor pricing, plans and strengths, call collect_pricing_information "
                  "or get_competitor_information with website set to the official site: it also "
-                 "reads the vendor's own page, which is the best source. Prefer an official or "
+                 "reads the vendor's own page, which is the best source. Do these FIRST: the "
+                 "budget keeps 2 queries per official site in reserve, so a generic search can be "
+                 "refused until each official site has been looked up. Prefer an official or "
                  "primary page over a blog or forum when both exist.\n")
     task = Task(
         description=(
@@ -89,6 +91,8 @@ def build_research_crew(llm: Any, brief: Brief, plan: Plan, limits: Limits,
             "url (copied exactly from a tool result), claim (one sentence), quote (an exact "
             "quote, max 300 characters), and title/published_date only if the result gave them.\n"
             "3. Aim for 8 to 12 evidence items. If a question cannot be answered, list it in gaps.\n"
+            "Do not save social-media pages (Facebook, Instagram, X, LinkedIn posts) or forum "
+            "threads as evidence unless nothing better exists; list the question in gaps instead.\n"
             "MAX_SEARCHES counts real search queries, not calls: search_market_information = 1; "
             "search_competitors = 1 to 3; get_competitor_information and "
             "collect_pricing_information = 1, or 2 when website is given.\n"

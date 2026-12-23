@@ -18,7 +18,7 @@ from .schemas import (Analysis, Brief, Evidence, Limits, Plan, ResearchSummary, 
                       check_citations)
 from .backends import StubBackend
 from .retry import is_transient, short_error, waits_from_env
-from .sourcepolicy import apply_official_domains
+from .sourcepolicy import apply_official_domains, host_of
 from .telemetry import RunLog, Telemetry, llm_usage, usage_delta
 
 
@@ -124,6 +124,7 @@ class GTMFlow(Flow[GTMState]):
                         max_searches=limits.max_searches,
                         model=str(getattr(self._llm, "model", "unknown")))
         self._backend = self._backend_factory(limits.max_searches)
+        self._backend.configure_official(self.state.official_domains)
         try:
             self._backend.preflight()  # fail early, with a clear message, if MCP is down
         except Exception as exc:  # noqa: BLE001
@@ -180,6 +181,8 @@ class GTMFlow(Flow[GTMState]):
             "tool_calls": dict(store.tool_calls),
             "search_calls": store.search_calls,
             "refused_searches": store.refused_searches,
+            "refused_by_reserve": store.refused_by_reserve,
+            "official_covered": sorted(store.covered),
             "reported_not_saved": sorted(set(summary.saved_evidence_ids) - saved),
         }
 
@@ -244,6 +247,11 @@ class GTMFlow(Flow[GTMState]):
         if s.reclassified:
             warnings.append(f"{len(s.reclassified)} evidence item(s) were re-tiered 'primary' "
                             "because they are on official domains given in the input")
+        missing = sorted(set(host_of(d) for d in s.official_domains.values())
+                         - set(rc.get("official_covered", [])))
+        if s.official_domains and missing and self._backend.label == "MCP":
+            warnings.append("No lookup of the official site(s) of: " + ", ".join(missing)
+                            + " (their own pages are missing from the evidence)")
         if rc.get("refused_searches"):
             warnings.append(f"{rc['refused_searches']} search call(s) refused by the budget guard")
 

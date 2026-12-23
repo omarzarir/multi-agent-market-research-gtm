@@ -141,3 +141,59 @@ def test_mcp_server_down_fails_early_with_a_clear_message(tmp_path):
 def test_uncited_and_unknown_ids_send_the_run_to_review(tmp_path):
     r = run(tmp_path, FakeLLM(uncited_claims=20, bad_evidence_id=True)).state.report
     assert r["status"] == "needs_review" and r["validation"]["issues"]
+
+
+# ------------------------------------------------------------- budget reserve (Phase 10d)
+def test_reserve_keeps_budget_for_official_sites():
+    from gtm_crew.tools_stub import EvidenceStore
+    st = EvidenceStore(6)
+    st.configure_official({"a.com", "b.com"})
+    assert [st.try_search(1), st.try_search(1)] == [True, True]    # 2 generic: leaves 4 reserved
+    assert st.try_search(1) is False and st.refused_by_reserve == 1
+    assert st.try_search(2, covers="a.com") is True               # may use the reserve
+    assert st.try_search(1) is False                              # 4 used + 1 + 2 reserved > 6
+    assert st.try_search(2, covers="b.com") is True
+    assert st.search_calls == 6 and st.covered == {"a.com", "b.com"}
+    assert st.try_search(2, covers="a.com") is False              # budget is hard
+
+
+def test_reserve_never_starves_generic_search_completely():
+    from gtm_crew.tools_stub import EvidenceStore
+    st = EvidenceStore(3)                       # tiny budget, two official sites
+    st.configure_official({"a.com", "b.com"})
+    assert st.try_search(1) is True             # reserve is capped at max - 2 = 1, so generic
+    assert st.try_search(1) is True             # searches keep 2 of the 3 queries
+    assert st.try_search(1) is False
+    st2 = EvidenceStore(2)
+    st2.configure_official({"a.com"})
+    assert st2.try_search(1) and st2.try_search(1)        # budget of 2: no reserve at all
+
+
+def test_only_a_lookup_of_the_official_site_covers_it():
+    be = McpBackend(8, "http://127.0.0.1:9/mcp")
+    be.configure_official({"Zoho": "zoho.com"})
+    call = lambda tool, **inp: be._before(  # noqa: E731
+        SimpleNamespace(tool_name=f"mcp_127_0_0_1_8001_mcp_{tool}", tool_input=inp))
+    assert call("collect_pricing_information", website="https://notzoho.com") is None
+    assert be.store.covered == set()                               # look-alike does not cover
+    assert call("collect_pricing_information", website="https://www.zoho.com/in/books") is None
+    assert be.store.covered == {"zoho.com"}
+    assert call("get_competitor_information", competitor_name="Zoho") is None   # no website
+    assert be.store.refused_searches == 0
+
+
+def test_flow_warns_when_an_official_site_was_never_looked_up(tmp_path):
+    from gtm_crew.backends import StubBackend
+
+    class Reserving(StubBackend):
+        label = "MCP"      # behaves like MCP for the reserve and the warning
+
+        def configure_official(self, official):
+            self.store.configure_official({host_of(d) for d in official.values()})
+
+    from gtm_crew.sourcepolicy import host_of
+    flow = run(tmp_path, backend_factory=Reserving, official={"Vendor": "vendor.example.com"})
+    r = flow.state.report
+    assert r["research"]["official_covered"] == []
+    assert r["research"]["refused_by_reserve"] >= 1
+    assert any("No lookup of the official site" in w for w in r["warnings"])

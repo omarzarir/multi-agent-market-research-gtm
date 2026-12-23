@@ -20,7 +20,7 @@ from typing import Any, Iterator
 from crewai.mcp import MCPServerHTTP
 
 from .schemas import Evidence
-from .sourcepolicy import search_cost
+from .sourcepolicy import host_of, search_cost
 from .tools_stub import EvidenceStore, build_stub_tools
 
 # Tools that cost a SerpAPI search. retrieve_source_content / validate_source_url fetch pages
@@ -55,6 +55,9 @@ class StubBackend:
     def mcps(self) -> list:
         return []
 
+    def configure_official(self, official: dict) -> None:
+        return None   # stub tools have no per-site lookup, so there is nothing to reserve
+
     @contextmanager
     def active(self) -> Iterator[None]:
         yield
@@ -88,10 +91,17 @@ class McpBackend:
         if not base:
             return None
         self.store.count(base)
-        if base in SEARCH_TOOLS and not self.store.try_search(
-                search_cost(base, ctx.tool_input)):
-            return False  # blocked: never reaches the MCP server or SerpAPI
+        if base in SEARCH_TOOLS:
+            inp = ctx.tool_input or {}
+            covers = ""
+            if base in ("collect_pricing_information", "get_competitor_information"):
+                covers = self.store.official_match(host_of(str(inp.get("website", ""))))
+            if not self.store.try_search(search_cost(base, inp), covers):
+                return False  # blocked: never reaches the MCP server or SerpAPI
         return None
+
+    def configure_official(self, official: dict) -> None:
+        self.store.configure_official({host_of(d) for d in official.values()})
 
     def _after(self, ctx: Any) -> None:
         if base_tool_name(ctx.tool_name) != "save_research_evidence":

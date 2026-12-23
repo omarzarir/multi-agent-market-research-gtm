@@ -30,18 +30,47 @@ class EvidenceStore:
         self.tool_calls: dict[str, int] = {}
         self.items: list[Evidence] = []
         self._lock = threading.Lock()
+        self.official: set[str] = set()       # official competitor hosts (see configure_official)
+        self.covered: set[str] = set()        # official hosts already looked up
+        self.reserve_per_site = 2             # one lookup with website=... costs 2 queries
+        self.refused_by_reserve = 0
+
+    def configure_official(self, hosts: "set[str] | list[str]") -> None:
+        """Reserve search budget for the official sites, so generic searches cannot use it up."""
+        with self._lock:
+            self.official = {h for h in hosts if h}
+
+    def official_match(self, host: str) -> str:
+        """The official host that ``host`` is (or is a subdomain of), else ''."""
+        for h in self.official:
+            if host == h or host.endswith("." + h):
+                return h
+        return ""
+
+    def _reserved_now(self) -> int:
+        # keep at least 2 queries for generic searches (market size, customer pain points)
+        uncovered = len(self.official - self.covered)
+        return min(self.reserve_per_site * uncovered, max(self.max_searches - 2, 0))
 
     def count(self, tool: str) -> None:
         with self._lock:
             self.tool_calls[tool] = self.tool_calls.get(tool, 0) + 1
 
-    def try_search(self, cost: int = 1) -> bool:
-        """Spend ``cost`` real search queries, or refuse if that would exceed the budget."""
+    def try_search(self, cost: int = 1, covers: str = "") -> bool:
+        """Spend ``cost`` real search queries, or refuse if that would exceed the budget.
+
+        A generic search must also leave the reserve for official sites not looked up yet;
+        a lookup that ``covers`` an official site may use that reserve."""
         with self._lock:
-            if self.search_calls + cost > self.max_searches:
+            reserve = 0 if covers else self._reserved_now()
+            if self.search_calls + cost + reserve > self.max_searches:
                 self.refused_searches += 1
+                if self.search_calls + cost <= self.max_searches:
+                    self.refused_by_reserve += 1      # refused only because of the reserve
                 return False
             self.search_calls += cost
+            if covers:
+                self.covered.add(covers)
             return True
 
     def record(self, ev: Evidence) -> None:
