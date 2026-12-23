@@ -4,13 +4,15 @@ version = "0.1.0"
 description = "Export a GTM run report (n8n or CrewAI) to PDF, Word and Markdown"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = ["reportlab>=4.0", "python-docx>=1.1"]
+dependencies = ["reportlab>=4.0", "python-docx>=1.1", "google-api-python-client>=2.100",
+                "google-auth-httplib2>=0.2", "google-auth-oauthlib>=1.2"]
 
 [dependency-groups]
 dev = ["pytest>=8"]
 
 [project.scripts]
 gtm-report = "gtm_report.cli:main"
+gtm-gdocs = "gtm_report.gdocs:main"
 
 [build-system]
 requires = ["hatchling"]
