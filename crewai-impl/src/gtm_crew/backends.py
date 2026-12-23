@@ -4,8 +4,9 @@ The Flow only talks to a backend, so swapping stub for MCP changes no agent prom
 
 MCP backend: CrewAI connects to the MCP server itself (``mcps=[MCPServerHTTP(...)]``).
 Two global CrewAI tool hooks sit around every MCP call:
-  * before: count the call and BLOCK search-type calls beyond ``max_searches``
-    (the call never reaches SerpAPI);
+  * before: count the call and BLOCK search-type calls that would push the run past
+    ``max_searches`` real search queries (a call can cost 1 to 3 queries, see
+    ``sourcepolicy.search_cost``); a blocked call never reaches SerpAPI;
   * after: record every ``save_research_evidence`` result, so the evidence list is rebuilt
     from what the server really stored, never from the agent's own summary.
 """
@@ -19,6 +20,7 @@ from typing import Any, Iterator
 from crewai.mcp import MCPServerHTTP
 
 from .schemas import Evidence
+from .sourcepolicy import search_cost
 from .tools_stub import EvidenceStore, build_stub_tools
 
 # Tools that cost a SerpAPI search. retrieve_source_content / validate_source_url fetch pages
@@ -86,7 +88,8 @@ class McpBackend:
         if not base:
             return None
         self.store.count(base)
-        if base in SEARCH_TOOLS and not self.store.try_search():
+        if base in SEARCH_TOOLS and not self.store.try_search(
+                search_cost(base, ctx.tool_input)):
             return False  # blocked: never reaches the MCP server or SerpAPI
         return None
 

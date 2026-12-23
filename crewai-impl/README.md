@@ -50,3 +50,24 @@ Reports are written to `output/runs/<run_id>.json` (git-ignored).
 - Telemetry is disabled in `gtm_crew/__init__.py`.
 - CrewAI pins `mcp<2`; this project is separate from `mcp-server/` (which uses mcp 2.x), so the
   two never share a virtual environment.
+
+## Phase 10: logging, cost, source policy and failure handling
+
+* **Run log**: every run writes `output/logs/<run_id>.jsonl` (start, each step, retries,
+  failures, end). Values that look like keys are redacted before writing.
+* **Report**: `step_timings` (seconds, attempts, tokens per step), `cost` (tokens measured;
+  dollars only if `GTM_PRICE_IN_PER_M` and `GTM_PRICE_OUT_PER_M` are set, otherwise "not priced"),
+  `source_policy`.
+* **Search budget counts real SerpAPI queries, not calls.** One `search_competitors` call can use
+  1 to 3 queries; `get_competitor_information` and `collect_pricing_information` use 1, or 2 when
+  `website` is given. A call that would push the run past `--max-searches` is blocked before it
+  reaches SerpAPI. The count is the worst case: the MCP server's cache can make a call cheaper.
+* **Official domains** (`--official-domains "Zoho Books=zoho.com,Vyapar=vyaparapp.in"`, or an
+  `official_domains` object in a brief file): evidence on those domains (or their subdomains) is
+  tiered `primary` in the report, because the MCP save tool cannot know a competitor's domain.
+  Look-alike hosts do not match. Each change is listed in `source_policy.reclassified`. The MCP
+  server's own database still holds the original tier. The n8n implementation does not apply this
+  policy yet, so compare tiers across the two with that in mind.
+* **Failures** that are logged and stop the run: MCP server down (before any LLM call), unusable
+  model output (bad JSON), research that saves nothing. Transient errors (503, 429, timeouts) are
+  retried with waits; everything else is raised at once.

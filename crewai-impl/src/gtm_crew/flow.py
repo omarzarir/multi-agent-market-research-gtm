@@ -18,6 +18,7 @@ from .schemas import (Analysis, Brief, Evidence, Limits, Plan, ResearchSummary, 
                       check_citations)
 from .backends import StubBackend
 from .retry import is_transient, short_error, waits_from_env
+from .sourcepolicy import apply_official_domains
 from .telemetry import RunLog, Telemetry
 
 
@@ -44,6 +45,8 @@ class GTMState(BaseModel):
     strategy: dict = Field(default_factory=dict)
     report: dict = Field(default_factory=dict)
     retries: list[dict] = Field(default_factory=list)
+    official_domains: dict = Field(default_factory=dict)
+    reclassified: list[dict] = Field(default_factory=list)
 
 
 class GTMFlow(Flow[GTMState]):
@@ -99,6 +102,12 @@ class GTMFlow(Flow[GTMState]):
                       file=sys.stderr, flush=True)
                 self._sleep(wait)
 
+    def _reject(self, label: str, message: str, **extra: Any):
+        """A step finished but its output is unusable: log it, then stop the run."""
+        self._log.event("step_failed", step=label, reason="invalid_output", error=message,
+                        transient=False, **extra)
+        raise ValueError(message)
+
     # ----------------------------------------------------------- 1 validate
     @start()
     def validate_brief(self) -> str:
@@ -127,7 +136,7 @@ class GTMFlow(Flow[GTMState]):
         result = self._kickoff("plan", lambda: build_planner_crew(self._llm, brief, limits))
         plan = result.pydantic
         if not isinstance(plan, Plan) or not plan.research_questions:
-            raise ValueError("Head Planner returned no research questions")
+            self._reject("plan", "Head Planner returned no research questions")
         self.state.plan = plan.model_dump()
 
     # ----------------------------------------------------------- 3 research
@@ -147,7 +156,8 @@ class GTMFlow(Flow[GTMState]):
                             "those searches. Continue with the unanswered questions, then give "
                             "the final answer listing ALL saved evidence ids.\n")
             return build_research_crew(self._llm, brief, plan, limits, self.state.run_id,
-                                       self._backend.tools(), self._backend.mcps(), progress)
+                                       self._backend.tools(), self._backend.mcps(), progress,
+                                       self.state.official_domains)
 
         with self._backend.active():
             result = self._kickoff("research", make_crew)
@@ -155,8 +165,14 @@ class GTMFlow(Flow[GTMState]):
         # Evidence = what the save tool REALLY stored, not what the agent claims.
         saved = {e.evidence_id for e in store.items}
         if not saved:
-            raise ValueError("Research produced no saved evidence")
-        self.state.evidence = [e.model_dump() for e in store.items]
+            self._reject("research", "Research produced no saved evidence",
+                         search_calls=store.search_calls, refused=store.refused_searches)
+        evidence, changes = apply_official_domains([e.model_dump() for e in store.items],
+                                                   self.state.official_domains)
+        self.state.evidence = evidence
+        self.state.reclassified = changes
+        if changes:
+            self._log.event("source_policy", reclassified=changes)
         self.state.research_summary = summary.model_dump()
         self.state.research_check = {
             "tool_calls": dict(store.tool_calls),
@@ -172,7 +188,7 @@ class GTMFlow(Flow[GTMState]):
         evidence = [Evidence(**e) for e in self.state.evidence]
         result = self._kickoff("analyze", lambda: build_analyst_crew(self._llm, brief, evidence))
         if not isinstance(result.pydantic, Analysis):
-            raise ValueError("Analyst Agent returned no valid Analysis")
+            self._reject("analyze", "Analyst Agent returned no valid Analysis")
         self.state.analysis = result.pydantic.model_dump()
 
     # ----------------------------------------------------------- 5 strategize
@@ -184,7 +200,7 @@ class GTMFlow(Flow[GTMState]):
         result = self._kickoff("strategize",
                                lambda: build_strategy_crew(self._llm, brief, analysis, evidence))
         if not isinstance(result.pydantic, Strategy):
-            raise ValueError("Strategy Agent returned no valid Strategy")
+            self._reject("strategize", "Strategy Agent returned no valid Strategy")
         self.state.strategy = result.pydantic.model_dump()
 
     # ----------------------------------------------------------- 6 gate
@@ -223,6 +239,9 @@ class GTMFlow(Flow[GTMState]):
         if s.retries:
             warnings.append(f"{len(s.retries)} transient LLM error(s) were retried "
                             f"(steps: {', '.join(sorted({r['step'] for r in s.retries}))})")
+        if s.reclassified:
+            warnings.append(f"{len(s.reclassified)} evidence item(s) were re-tiered 'primary' "
+                            "because they are on official domains given in the input")
         if rc.get("refused_searches"):
             warnings.append(f"{rc['refused_searches']} search call(s) refused by the budget guard")
 
@@ -242,6 +261,8 @@ class GTMFlow(Flow[GTMState]):
                     "strong_source_share": round(strong / len(s.evidence), 3) if s.evidence else 0,
                 },
             },
+            "source_policy": {"official_domains": s.official_domains,
+                              "reclassified": s.reclassified},
             "research": {**rc, "search_limit": limit,
                          "gaps": s.research_summary.get("gaps", []),
                          "notes": s.research_summary.get("notes", "")},

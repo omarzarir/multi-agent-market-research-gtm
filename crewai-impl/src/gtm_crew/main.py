@@ -10,6 +10,7 @@ import sys
 from dotenv import find_dotenv, load_dotenv
 
 from .flow import DATA_LABEL, GTMFlow
+from .sourcepolicy import parse_official_domains
 
 SAMPLE_BRIEF = {
     "company_name": "SAMPLE: InvoiceBuddy",
@@ -23,6 +24,10 @@ SAMPLE_BRIEF = {
 }
 
 
+# Real companies named in the SAMPLE brief; the domains are INPUT, editable with --official-domains.
+SAMPLE_OFFICIAL_DOMAINS = {"Zoho Books": "zoho.com", "Vyapar": "vyaparapp.in"}
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="gtm-crew", description=__doc__)
     p.add_argument("--fake-llm", action="store_true",
@@ -32,6 +37,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--tools", choices=["stub", "mcp"], default="stub",
                    help="stub = MOCK data (free); mcp = real search through the MCP server")
     p.add_argument("--mcp-url", default="http://127.0.0.1:8001/mcp")
+    p.add_argument("--official-domains", default=None,
+                   help="competitor official sites, e.g. 'Zoho Books=zoho.com,Vyapar=vyaparapp.in'; "
+                        "evidence on these domains is tiered primary (default for the SAMPLE brief)")
     p.add_argument("--out-dir", default="output/runs")
     args = p.parse_args(argv)
 
@@ -39,8 +47,11 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.brief:
         brief, label = json.load(open(args.brief, encoding="utf-8")), ""
+        official = brief.pop("official_domains", {})   # optional key in the brief file
     else:
-        brief, label = SAMPLE_BRIEF, DATA_LABEL
+        brief, label, official = SAMPLE_BRIEF, DATA_LABEL, SAMPLE_OFFICIAL_DOMAINS
+    if args.official_domains is not None:
+        official = parse_official_domains(args.official_domains)
 
     if args.fake_llm:
         from .fake_llm import FakeLLM
@@ -57,7 +68,8 @@ def main(argv: list[str] | None = None) -> int:
         factory = StubBackend
     flow = GTMFlow(llm=llm, backend_factory=factory, out_dir=args.out_dir)
     flow.kickoff(inputs={"brief": brief, "limits": {"max_searches": args.max_searches},
-                         "data_label": label})
+                         "data_label": label,
+                         "official_domains": official})
     r = flow.state.report
     v = r["validation"]["stats"]
     print(f"\n=== RUN SUMMARY (tools: {r['evidence_source']}"
@@ -68,6 +80,9 @@ def main(argv: list[str] | None = None) -> int:
     print(f"claims / uncited: {v['claims']} / {v['uncited']}  (citation rate {v['citation_rate']})")
     print(f"search calls    : {r['research']['search_calls']} of limit {r['research']['search_limit']}")
     print(f"tool calls      : {r['research']['tool_calls']}")
+    sp = r["source_policy"]
+    print(f"re-tiered       : {len(sp['reclassified'])} item(s) primary via official domains "
+          f"{list(sp['official_domains'].values())}")
     print(f"LLM retries     : {len(r['llm_retries'])}")
     print(f"latency         : {r['latency_seconds']} s")
     for st in r["step_timings"]:

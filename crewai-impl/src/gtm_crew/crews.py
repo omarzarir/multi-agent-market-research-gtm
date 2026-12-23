@@ -62,7 +62,7 @@ def build_planner_crew(llm: Any, brief: Brief, limits: Limits) -> Crew:
 # ------------------------------------------------------------------ research
 def build_research_crew(llm: Any, brief: Brief, plan: Plan, limits: Limits,
                         run_id: str, tools: list, mcps: list | None = None,
-                        progress: str = "") -> Crew:
+                        progress: str = "", official: dict | None = None) -> Crew:
     agent = _agent(
         "Research Agent",
         "Collect verifiable evidence for the research questions using only your tools",
@@ -70,6 +70,14 @@ def build_research_crew(llm: Any, brief: Brief, plan: Plan, limits: Limits,
         "this conversation, and you save every finding with save_research_evidence.",
         llm, tools=tools, mcps=mcps, max_iter=30,
     )
+    sites = ""
+    if official:
+        listed = "; ".join(f"{n} = {d}" for n, d in official.items())
+        sites = (f"OFFICIAL SITES (given by the user): {listed}\n"
+                 "For competitor pricing, plans and strengths, call collect_pricing_information "
+                 "or get_competitor_information with website set to the official site: it also "
+                 "reads the vendor's own page, which is the best source. Prefer an official or "
+                 "primary page over a blog or forum when both exist.\n")
     task = Task(
         description=(
             f"RUN_ID: {run_id}\nMAX_SEARCHES: {limits.max_searches}\n"
@@ -81,6 +89,10 @@ def build_research_crew(llm: Any, brief: Brief, plan: Plan, limits: Limits,
             "url (copied exactly from a tool result), claim (one sentence), quote (an exact "
             "quote, max 300 characters), and title/published_date only if the result gave them.\n"
             "3. Aim for 8 to 12 evidence items. If a question cannot be answered, list it in gaps.\n"
+            "MAX_SEARCHES counts real search queries, not calls: search_market_information = 1; "
+            "search_competitors = 1 to 3; get_competitor_information and "
+            "collect_pricing_information = 1, or 2 when website is given.\n"
+            f"{sites}"
             "Tool names may carry a prefix (for example mcp_..._save_research_evidence): use the "
             "names exactly as listed. A search that is refused or fails still counts as used.\n"
             f"{progress}"

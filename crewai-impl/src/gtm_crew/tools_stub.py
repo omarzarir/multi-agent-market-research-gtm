@@ -35,12 +35,13 @@ class EvidenceStore:
         with self._lock:
             self.tool_calls[tool] = self.tool_calls.get(tool, 0) + 1
 
-    def try_search(self) -> bool:
+    def try_search(self, cost: int = 1) -> bool:
+        """Spend ``cost`` real search queries, or refuse if that would exceed the budget."""
         with self._lock:
-            if self.search_calls >= self.max_searches:
+            if self.search_calls + cost > self.max_searches:
                 self.refused_searches += 1
                 return False
-            self.search_calls += 1
+            self.search_calls += cost
             return True
 
     def record(self, ev: Evidence) -> None:
