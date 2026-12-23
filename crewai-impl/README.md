@@ -71,3 +71,19 @@ Reports are written to `output/runs/<run_id>.json` (git-ignored).
 * **Failures** that are logged and stop the run: MCP server down (before any LLM call), unusable
   model output (bad JSON), research that saves nothing. Transient errors (503, 429, timeouts) are
   retried with waits; everything else is raised at once.
+
+## Phase 11: KPI calculator (`gtm-kpi`)
+
+Measures the seven capstone KPIs from run reports of either implementation. A KPI whose data is
+missing is "NOT MEASURED", never assumed to pass. Definitions are in the `gtm_crew/kpi.py` docstring.
+
+    uv run gtm-kpi output/runs/<run>.json [more runs of the SAME brief ...] --links --judge
+    uv run gtm-kpi output/runs/<run>.json --rate --rater "your name"    # human rubric, saved in ../benchmarks/rubric
+
+* `--links` requests every evidence URL from your machine (no API cost). 401/403/429 are reported
+  as "blocked (unverified)", not as broken.
+* `--judge` asks Gemini which research questions the evidence answers (tokens, no searches); the
+  per-question verdicts are printed so a human can spot-check them.
+* Reproducibility needs 2 or more runs of the same brief. Repeated identical searches hit the MCP
+  cache, so it measures the model's consistency, not fresh search results.
+* MOCK (stub) runs are skipped unless `--include-mock` is given.
