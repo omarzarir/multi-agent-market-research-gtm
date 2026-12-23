@@ -197,3 +197,13 @@ def test_flow_warns_when_an_official_site_was_never_looked_up(tmp_path):
     assert r["research"]["official_covered"] == []
     assert r["research"]["refused_by_reserve"] >= 1
     assert any("No lookup of the official site" in w for w in r["warnings"])
+
+
+def test_research_prompt_requires_coverage_check_and_full_urls():
+    from gtm_crew.crews import build_research_crew
+    from gtm_crew.schemas import Brief, Limits, Plan
+    import inspect
+    src = inspect.getsource(build_research_crew)
+    assert "COVERAGE CHECK" in src
+    assert "https://" in src
+    assert "EVERY question" in src
