@@ -19,7 +19,7 @@ from .schemas import (Analysis, Brief, Evidence, Limits, Plan, ResearchSummary, 
 from .backends import StubBackend
 from .retry import is_transient, short_error, waits_from_env
 from .sourcepolicy import apply_official_domains
-from .telemetry import RunLog, Telemetry
+from .telemetry import RunLog, Telemetry, llm_usage, usage_delta
 
 
 class _NullLog:
@@ -76,12 +76,13 @@ class GTMFlow(Flow[GTMState]):
         """
         attempt = 0
         t_step = time.monotonic()
+        usage0 = llm_usage(self._llm)
         self._log.event("step_start", step=label)
         while True:
             try:
                 result = make_crew().kickoff()
                 rec = self._tel.add_step(label, time.monotonic() - t_step, attempt + 1,
-                                         getattr(result, "token_usage", None))
+                                         usage_delta(llm_usage(self._llm), usage0))
                 self._log.event("step_end", **rec)
                 return result
             except Exception as exc:  # noqa: BLE001
@@ -89,7 +90,8 @@ class GTMFlow(Flow[GTMState]):
                     self._log.event("step_failed", step=label, attempts=attempt + 1,
                                     seconds=round(time.monotonic() - t_step, 2),
                                     error=short_error(exc),
-                                    transient=is_transient(exc))
+                                    transient=is_transient(exc),
+                                    tokens=usage_delta(llm_usage(self._llm), usage0))
                     raise
                 wait = self._retry_waits[attempt]
                 attempt += 1

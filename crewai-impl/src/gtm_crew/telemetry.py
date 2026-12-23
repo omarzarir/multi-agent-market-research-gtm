@@ -54,6 +54,24 @@ def _tok(usage: Any, name: str) -> int:
     return int(v or 0)
 
 
+USAGE_FIELDS = ("prompt_tokens", "completion_tokens", "total_tokens", "successful_requests")
+
+
+def llm_usage(llm: Any) -> dict[str, int]:
+    """Lifetime token counters of an LLM object. CrewAI keeps them CUMULATIVE per instance
+    (every crew that shares the instance adds to the same totals), so a step's usage is the
+    difference between two snapshots, never the raw number."""
+    try:
+        usage = llm.get_token_usage_summary()
+    except Exception:  # noqa: BLE001  (an LLM without counters just reports zeros)
+        usage = None
+    return {k: _tok(usage, k) for k in USAGE_FIELDS}
+
+
+def usage_delta(after: dict[str, int], before: dict[str, int]) -> dict[str, int]:
+    return {k: max(after.get(k, 0) - before.get(k, 0), 0) for k in USAGE_FIELDS}
+
+
 class Telemetry:
     """Per-step timing and token totals for one run."""
 

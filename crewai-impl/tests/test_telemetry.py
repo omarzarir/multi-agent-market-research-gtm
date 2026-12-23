@@ -89,3 +89,30 @@ def test_cost_estimate_only_with_prices(monkeypatch):
     assert c["total_tokens"] == 1_500_000 and c["search_calls"] == 2
     monkeypatch.setenv("GTM_PRICE_IN_PER_M", "abc")          # bad value -> no estimate, no crash
     assert t.cost(0)["estimated_llm_cost_usd"] is None
+
+
+def test_step_tokens_are_per_step_not_cumulative(tmp_path):
+    """Real CrewAI counters are cumulative per LLM object; the report must not add them up."""
+    from crewai.types.usage_metrics import UsageMetrics
+
+    class Counting(FakeLLM):
+        def __init__(self):
+            super().__init__()
+            object.__setattr__(self, "_n", 0)
+
+        def call(self, messages, *a, **k):
+            object.__setattr__(self, "_n", self._n + 1)
+            return super().call(messages, *a, **k)
+
+        def get_token_usage_summary(self):
+            n = self._n
+            return UsageMetrics(prompt_tokens=100 * n, completion_tokens=10 * n,
+                                   total_tokens=110 * n, successful_requests=n)
+
+    llm = Counting()
+    r = run(tmp_path, llm).state.report
+    steps = r["step_timings"]
+    assert all(s["total_tokens"] > 0 for s in steps)
+    assert sum(s["total_tokens"] for s in steps) == 110 * llm._n   # the lifetime total, once
+    assert r["cost"]["total_tokens"] == 110 * llm._n
+    assert r["cost"]["llm_requests"] == llm._n
