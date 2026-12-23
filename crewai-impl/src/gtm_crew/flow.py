@@ -18,6 +18,13 @@ from .schemas import (Analysis, Brief, Evidence, Limits, Plan, ResearchSummary, 
                       check_citations)
 from .backends import StubBackend
 from .retry import is_transient, short_error, waits_from_env
+from .telemetry import RunLog, Telemetry
+
+
+class _NullLog:
+    def event(self, *_a: Any, **_k: Any) -> None:
+        pass
+
 
 DATA_LABEL = "SAMPLE BRIEF - fictional product used for testing"
 
@@ -53,6 +60,8 @@ class GTMFlow(Flow[GTMState]):
         self._backend_factory = backend_factory or StubBackend  # called with (max_searches)
         self._out_dir = Path(out_dir)
         self._backend: Any = None
+        self._tel = Telemetry()
+        self._log = _NullLog()  # replaced by a real RunLog once the run id exists
 
     # ----------------------------------------------------------- retry helper
     def _kickoff(self, label: str, make_crew):
@@ -60,18 +69,31 @@ class GTMFlow(Flow[GTMState]):
 
         ``make_crew`` builds a fresh crew on every attempt. The search budget and the saved
         evidence live in the backend store, so a retry can never exceed the run-wide budget.
+        Every step is timed and logged (start, retries, end or failure) in the run log.
         """
         attempt = 0
+        t_step = time.monotonic()
+        self._log.event("step_start", step=label)
         while True:
             try:
-                return make_crew().kickoff()
+                result = make_crew().kickoff()
+                rec = self._tel.add_step(label, time.monotonic() - t_step, attempt + 1,
+                                         getattr(result, "token_usage", None))
+                self._log.event("step_end", **rec)
+                return result
             except Exception as exc:  # noqa: BLE001
                 if not is_transient(exc) or attempt >= len(self._retry_waits):
+                    self._log.event("step_failed", step=label, attempts=attempt + 1,
+                                    seconds=round(time.monotonic() - t_step, 2),
+                                    error=short_error(exc),
+                                    transient=is_transient(exc))
                     raise
                 wait = self._retry_waits[attempt]
                 attempt += 1
                 self.state.retries.append({"step": label, "attempt": attempt,
                                            "wait_s": wait, "error": short_error(exc)})
+                self._log.event("retry", step=label, attempt=attempt, wait_s=wait,
+                                error=short_error(exc))
                 print(f"[retry] {label}: transient error, retry {attempt}/"
                       f"{len(self._retry_waits)} in {wait}s ({short_error(exc)[:90]})",
                       file=sys.stderr, flush=True)
@@ -86,8 +108,16 @@ class GTMFlow(Flow[GTMState]):
         self.state.run_id = f"run-{datetime.now(timezone.utc):%Y%m%d%H%M%S}-{secrets.token_hex(2)}"
         self.state.started_at = datetime.now(timezone.utc).isoformat()
         self.state.t0 = time.monotonic()
+        self._log = RunLog(self._out_dir.parent / "logs" / f"{self.state.run_id}.jsonl")
+        self._log.event("run_start", run_id=self.state.run_id, company=brief.company_name,
+                        max_searches=limits.max_searches,
+                        model=str(getattr(self._llm, "model", "unknown")))
         self._backend = self._backend_factory(limits.max_searches)
-        self._backend.preflight()  # fail early, with a clear message, if MCP is down
+        try:
+            self._backend.preflight()  # fail early, with a clear message, if MCP is down
+        except Exception as exc:  # noqa: BLE001
+            self._log.event("preflight_failed", error=short_error(exc))
+            raise
         return brief.company_name
 
     # ----------------------------------------------------------- 2 plan
@@ -217,10 +247,17 @@ class GTMFlow(Flow[GTMState]):
                          "notes": s.research_summary.get("notes", "")},
             "llm_retries": s.retries,
             "latency_seconds": round(time.monotonic() - s.t0, 1),
+            "step_timings": self._tel.steps,
+            "cost": self._tel.cost(rc.get("search_calls", 0)),
+            "log_file": str(self._log.path) if hasattr(self._log, "path") else "",
             "brief": s.brief, "plan": s.plan, "evidence": s.evidence,
             "analysis": s.analysis, "strategy": s.strategy,
         }
         s.report = report
+        self._log.event("run_end", status=report["status"], seconds=report["latency_seconds"],
+                        claims=claims, uncited=uncited, evidence=len(s.evidence),
+                        searches=rc.get("search_calls", 0), retries=len(s.retries),
+                        total_tokens=self._tel.totals["total_tokens"])
         self._out_dir.mkdir(parents=True, exist_ok=True)
         (self._out_dir / f"{s.run_id}.json").write_text(
             json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")

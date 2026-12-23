@@ -70,11 +70,21 @@ def main(argv: list[str] | None = None) -> int:
     print(f"tool calls      : {r['research']['tool_calls']}")
     print(f"LLM retries     : {len(r['llm_retries'])}")
     print(f"latency         : {r['latency_seconds']} s")
+    for st in r["step_timings"]:
+        print(f"  step {st['step']:<10}: {st['seconds']:>6} s, {st['total_tokens']} tokens, "
+              f"{st['attempts']} attempt(s)")
+    c = r["cost"]
+    print(f"LLM tokens      : {c['total_tokens']} (prompt {c['prompt_tokens']}, "
+          f"completion {c['completion_tokens']}), requests {c['llm_requests']}")
+    print(f"estimated cost  : "
+          + (f"${c['estimated_llm_cost_usd']}" if c["estimated_llm_cost_usd"] is not None
+             else "not priced (free tier: nothing billed)"))
     for w in r["warnings"]:
         print(f"warning         : {w}")
     for i in r["validation"]["issues"]:
         print(f"issue           : {i}")
     print(f"report file     : {args.out_dir}/{r['run_id']}.json")
+    print(f"log file        : {r['log_file']}")
     return 0
 
 
