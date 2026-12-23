@@ -33,6 +33,7 @@ def anyio_backend():
 def isolated(monkeypatch):
     monkeypatch.setenv("SERPAPI_API_KEY", "test-key-123")
     monkeypatch.setenv("HTTP_MAX_RETRIES", "1")
+    monkeypatch.setenv("EVIDENCE_URL_CHECK", "false")
     get_settings.cache_clear()
     monkeypatch.setattr(srv, "_db", Database(":memory:"))
     monkeypatch.setattr("asyncio.sleep", _no_sleep)
@@ -266,3 +267,26 @@ async def test_search_failure_is_clean_tool_error_without_key(client, mock):
     mock.get(SERPAPI_URL).mock(return_value=httpx.Response(401, json={"error": "bad api_key=test-key-123"}))
     r = await call(client, "search_competitors", {"product_description": "A product description here"})
     assert r.is_error and "test-key-123" not in r.content[0].text
+
+
+# ---------- evidence URL check ----------
+
+@pytest.mark.anyio
+async def test_evidence_url_must_come_from_a_real_result(client, mock, monkeypatch):
+    monkeypatch.setenv("EVIDENCE_URL_CHECK", "true")
+    get_settings.cache_clear()
+    mock.get(SERPAPI_URL).mock(return_value=httpx.Response(200, json=SERP))
+    await call(client, "search_market_information", {"query": "crm market india", "num_results": 3})
+    ok = await call(client, "save_research_evidence", {
+        "run_id": "r1", "url": "https://someblog.io/best-crm", "claim": "Acme and Beta lead the market"})
+    assert ok.is_error is False
+    slash = await call(client, "save_research_evidence", {
+        "run_id": "r1", "url": "https://someblog.io/best-crm/", "claim": "Acme and Beta lead the market"})
+    assert slash.is_error is False
+    bad = await call(client, "save_research_evidence", {
+        "run_id": "r1", "url": "https://someblog.io/someblog.io/best-crm", "claim": "Acme and Beta lead"})
+    assert bad.is_error is True
+    msg = str(bad.content[0].text)
+    assert "not saved" in msg and "https://someblog.io/best-crm" in msg
+    urls = {r["url"] for r in srv.get_db().list_evidence("r1")}
+    assert urls == {"https://someblog.io/best-crm", "https://someblog.io/best-crm/"}

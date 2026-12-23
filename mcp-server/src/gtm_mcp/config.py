@@ -38,6 +38,9 @@ class Settings(BaseSettings):
     # It protects the monthly quota from a runaway agent (any client: n8n or CrewAI).
     search_cap: int = Field(default=0, ge=0)
     search_cap_window_hours: int = Field(default=24, ge=1)
+    # Refuse to save evidence for a URL that no search or page fetch of this server returned
+    # (catches URLs the agent mistyped or invented).
+    evidence_url_check: bool = True
     log_level: str = "INFO"
 
     @property

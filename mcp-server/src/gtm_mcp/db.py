@@ -137,6 +137,37 @@ class Database:
                 (key, kind, json.dumps(payload), time.time()),
             )
 
+    def url_seen(self, url: str) -> bool:
+        """True if this exact URL (or its trailing-slash twin) appears in a cached result."""
+        variants = {url, url.rstrip("/"), url.rstrip("/") + "/"}
+        needles = set()
+        for v in variants:
+            needles.add(json.dumps(v))
+            needles.add(json.dumps(v, ensure_ascii=False))
+        with self._lock:
+            for n in needles:
+                row = self._conn.execute(
+                    "SELECT 1 FROM cache WHERE instr(payload, ?) > 0 LIMIT 1", (n,)).fetchone()
+                if row:
+                    return True
+        return False
+
+    def similar_known_url(self, url: str) -> str | None:
+        """A cached URL that shares the last path segment of `url` (for a helpful error)."""
+        import re
+        seg = [x for x in url.split("?")[0].rstrip("/").split("/") if x][-1:] or [""]
+        seg = seg[0]
+        if len(seg) < 4:
+            return None
+        with self._lock:
+            rows = self._conn.execute("SELECT payload FROM cache").fetchall()
+        found: set[str] = set()
+        for r in rows:
+            for m in re.finditer(r'"(https?://[^"\\]+)"', r["payload"]):
+                if seg in m.group(1):
+                    found.add(m.group(1))
+        return min(found, key=len) if found else None
+
     # ----- usage -----
 
     def log_usage(

@@ -386,6 +386,12 @@ async def save_research_evidence(
                                  title=title or None, published_date=published_date or None)
     except ValueError as exc:
         raise ToolError(str(exc)) from exc
+    if get_settings().evidence_url_check and not get_db().url_seen(data.url):
+        hint = get_db().similar_known_url(data.url)
+        raise ToolError(
+            "This url was not returned by any search or page fetch of this server, so it was "
+            "not saved. Copy the url exactly as it appears in a tool result."
+            + (f" Did you mean: {hint}" if hint else ""))
     tier = classify_url(data.url)
     started = time.perf_counter()
     evidence_id, saved, created_at = get_db().save_evidence(
