@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import secrets
+import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -15,7 +16,8 @@ from .crews import (build_analyst_crew, build_planner_crew, build_research_crew,
                     build_strategy_crew)
 from .schemas import (Analysis, Brief, Evidence, Limits, Plan, ResearchSummary, Strategy,
                       check_citations)
-from .tools_stub import EvidenceStore, build_stub_tools
+from .backends import StubBackend
+from .retry import is_transient, short_error, waits_from_env
 
 DATA_LABEL = "SAMPLE BRIEF - fictional product used for testing"
 
@@ -34,19 +36,46 @@ class GTMState(BaseModel):
     analysis: dict = Field(default_factory=dict)
     strategy: dict = Field(default_factory=dict)
     report: dict = Field(default_factory=dict)
+    retries: list[dict] = Field(default_factory=list)
 
 
 class GTMFlow(Flow[GTMState]):
     """llm and the tool provider are injected, so tests can use a fake model and
     Phase 7 can swap the stub tools for the MCP server."""
 
-    def __init__(self, llm: Any, tool_factory=None, out_dir: str | Path = "output/runs",
+    def __init__(self, llm: Any, backend_factory=None, out_dir: str | Path = "output/runs",
+                 retry_waits: tuple[int, ...] | None = None, sleep=time.sleep,
                  **kw: Any) -> None:
         super().__init__(**kw)
+        self._retry_waits = waits_from_env() if retry_waits is None else tuple(retry_waits)
+        self._sleep = sleep
         self._llm = llm
-        self._tool_factory = tool_factory or build_stub_tools
+        self._backend_factory = backend_factory or StubBackend  # called with (max_searches)
         self._out_dir = Path(out_dir)
-        self._store: EvidenceStore | None = None
+        self._backend: Any = None
+
+    # ----------------------------------------------------------- retry helper
+    def _kickoff(self, label: str, make_crew):
+        """Run a crew; retry TRANSIENT provider errors (503, 429) after a wait.
+
+        ``make_crew`` builds a fresh crew on every attempt. The search budget and the saved
+        evidence live in the backend store, so a retry can never exceed the run-wide budget.
+        """
+        attempt = 0
+        while True:
+            try:
+                return make_crew().kickoff()
+            except Exception as exc:  # noqa: BLE001
+                if not is_transient(exc) or attempt >= len(self._retry_waits):
+                    raise
+                wait = self._retry_waits[attempt]
+                attempt += 1
+                self.state.retries.append({"step": label, "attempt": attempt,
+                                           "wait_s": wait, "error": short_error(exc)})
+                print(f"[retry] {label}: transient error, retry {attempt}/"
+                      f"{len(self._retry_waits)} in {wait}s ({short_error(exc)[:90]})",
+                      file=sys.stderr, flush=True)
+                self._sleep(wait)
 
     # ----------------------------------------------------------- 1 validate
     @start()
@@ -57,14 +86,15 @@ class GTMFlow(Flow[GTMState]):
         self.state.run_id = f"run-{datetime.now(timezone.utc):%Y%m%d%H%M%S}-{secrets.token_hex(2)}"
         self.state.started_at = datetime.now(timezone.utc).isoformat()
         self.state.t0 = time.monotonic()
-        self._store = EvidenceStore(max_searches=limits.max_searches)
+        self._backend = self._backend_factory(limits.max_searches)
+        self._backend.preflight()  # fail early, with a clear message, if MCP is down
         return brief.company_name
 
     # ----------------------------------------------------------- 2 plan
     @listen(validate_brief)
     def plan(self) -> None:
         brief, limits = Brief(**self.state.brief), Limits(**self.state.limits)
-        result = build_planner_crew(self._llm, brief, limits).kickoff()
+        result = self._kickoff("plan", lambda: build_planner_crew(self._llm, brief, limits))
         plan = result.pydantic
         if not isinstance(plan, Plan) or not plan.research_questions:
             raise ValueError("Head Planner returned no research questions")
@@ -75,20 +105,33 @@ class GTMFlow(Flow[GTMState]):
     def research(self) -> None:
         brief, limits = Brief(**self.state.brief), Limits(**self.state.limits)
         plan = Plan(**self.state.plan)
-        tools = self._tool_factory(self._store)
-        result = build_research_crew(self._llm, brief, plan, limits, self.state.run_id,
-                                     tools).kickoff()
+        store = self._backend.store
+
+        def make_crew():
+            progress = ""
+            if store.items or store.search_calls:
+                ids = ", ".join(e.evidence_id for e in store.items) or "none"
+                progress = (f"PROGRESS FROM AN EARLIER ATTEMPT: {len(store.items)} evidence items "
+                            f"are already saved ({ids}) and {store.search_calls} of "
+                            f"{limits.max_searches} searches are already used. Do not repeat "
+                            "those searches. Continue with the unanswered questions, then give "
+                            "the final answer listing ALL saved evidence ids.\n")
+            return build_research_crew(self._llm, brief, plan, limits, self.state.run_id,
+                                       self._backend.tools(), self._backend.mcps(), progress)
+
+        with self._backend.active():
+            result = self._kickoff("research", make_crew)
         summary = result.pydantic if isinstance(result.pydantic, ResearchSummary) else ResearchSummary()
         # Evidence = what the save tool REALLY stored, not what the agent claims.
-        saved = {e.evidence_id for e in self._store.items}
+        saved = {e.evidence_id for e in store.items}
         if not saved:
             raise ValueError("Research produced no saved evidence")
-        self.state.evidence = [e.model_dump() for e in self._store.items]
+        self.state.evidence = [e.model_dump() for e in store.items]
         self.state.research_summary = summary.model_dump()
         self.state.research_check = {
-            "tool_calls": dict(self._store.tool_calls),
-            "search_calls": self._store.search_calls,
-            "refused_searches": self._store.refused_searches,
+            "tool_calls": dict(store.tool_calls),
+            "search_calls": store.search_calls,
+            "refused_searches": store.refused_searches,
             "reported_not_saved": sorted(set(summary.saved_evidence_ids) - saved),
         }
 
@@ -97,7 +140,7 @@ class GTMFlow(Flow[GTMState]):
     def analyze(self) -> None:
         brief = Brief(**self.state.brief)
         evidence = [Evidence(**e) for e in self.state.evidence]
-        result = build_analyst_crew(self._llm, brief, evidence).kickoff()
+        result = self._kickoff("analyze", lambda: build_analyst_crew(self._llm, brief, evidence))
         if not isinstance(result.pydantic, Analysis):
             raise ValueError("Analyst Agent returned no valid Analysis")
         self.state.analysis = result.pydantic.model_dump()
@@ -107,8 +150,9 @@ class GTMFlow(Flow[GTMState]):
     def strategize(self) -> None:
         brief = Brief(**self.state.brief)
         evidence = [Evidence(**e) for e in self.state.evidence]
-        result = build_strategy_crew(self._llm, brief, Analysis(**self.state.analysis),
-                                     evidence).kickoff()
+        analysis = Analysis(**self.state.analysis)
+        result = self._kickoff("strategize",
+                               lambda: build_strategy_crew(self._llm, brief, analysis, evidence))
         if not isinstance(result.pydantic, Strategy):
             raise ValueError("Strategy Agent returned no valid Strategy")
         self.state.strategy = result.pydantic.model_dump()
@@ -141,15 +185,21 @@ class GTMFlow(Flow[GTMState]):
         warnings: list[str] = []
         if s.data_label:
             warnings.append(s.data_label)
+        if self._backend.label == "STUB":
+            warnings.append("Evidence is MOCK data from stub tools.")
         if rc.get("reported_not_saved"):
             warnings.append("Research Agent reported evidence ids that were never saved: "
                             + ", ".join(rc["reported_not_saved"]))
+        if s.retries:
+            warnings.append(f"{len(s.retries)} transient LLM error(s) were retried "
+                            f"(steps: {', '.join(sorted({r['step'] for r in s.retries}))})")
         if rc.get("refused_searches"):
             warnings.append(f"{rc['refused_searches']} search call(s) refused by the budget guard")
 
         report = {
             "run_id": s.run_id,
             "implementation": "B (CrewAI)",
+            "evidence_source": self._backend.label,
             "status": "needs_review" if issues else "completed",
             "data_label": s.data_label,
             "warnings": warnings,
@@ -165,6 +215,7 @@ class GTMFlow(Flow[GTMState]):
             "research": {**rc, "search_limit": limit,
                          "gaps": s.research_summary.get("gaps", []),
                          "notes": s.research_summary.get("notes", "")},
+            "llm_retries": s.retries,
             "latency_seconds": round(time.monotonic() - s.t0, 1),
             "brief": s.brief, "plan": s.plan, "evidence": s.evidence,
             "analysis": s.analysis, "strategy": s.strategy,

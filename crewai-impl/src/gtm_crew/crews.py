@@ -20,9 +20,10 @@ def _j(obj: Any) -> str:
 
 
 def _agent(role: str, goal: str, backstory: str, llm: Any, tools: list | None = None,
-           max_iter: int = 10) -> Agent:
+           max_iter: int = 10, mcps: list | None = None) -> Agent:
     return Agent(
         role=role, goal=goal, backstory=backstory, llm=llm, tools=tools or [],
+        mcps=mcps or [],
         allow_delegation=False, verbose=False, max_iter=max_iter, max_retry_limit=1,
         respect_context_window=True,
     )
@@ -60,13 +61,14 @@ def build_planner_crew(llm: Any, brief: Brief, limits: Limits) -> Crew:
 
 # ------------------------------------------------------------------ research
 def build_research_crew(llm: Any, brief: Brief, plan: Plan, limits: Limits,
-                        run_id: str, tools: list) -> Crew:
+                        run_id: str, tools: list, mcps: list | None = None,
+                        progress: str = "") -> Crew:
     agent = _agent(
         "Research Agent",
         "Collect verifiable evidence for the research questions using only your tools",
         "A careful web researcher. You report a fact only if it came from a tool result in "
         "this conversation, and you save every finding with save_research_evidence.",
-        llm, tools=tools, max_iter=25,
+        llm, tools=tools, mcps=mcps, max_iter=30,
     )
     task = Task(
         description=(
@@ -79,6 +81,9 @@ def build_research_crew(llm: Any, brief: Brief, plan: Plan, limits: Limits,
             "url (copied exactly from a tool result), claim (one sentence), quote (an exact "
             "quote, max 300 characters), and title/published_date only if the result gave them.\n"
             "3. Aim for 8 to 12 evidence items. If a question cannot be answered, list it in gaps.\n"
+            "Tool names may carry a prefix (for example mcp_..._save_research_evidence): use the "
+            "names exactly as listed. A search that is refused or fails still counts as used.\n"
+            f"{progress}"
             f"{RULES}\n"
             "Final answer: JSON with saved_evidence_ids, gaps and notes."
         ),

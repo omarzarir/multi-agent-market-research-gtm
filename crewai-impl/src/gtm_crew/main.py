@@ -29,6 +29,9 @@ def main(argv: list[str] | None = None) -> int:
                    help="use a scripted offline model (no API key, no cost)")
     p.add_argument("--brief", help="path to a brief JSON file (default: built-in SAMPLE brief)")
     p.add_argument("--max-searches", type=int, default=6)
+    p.add_argument("--tools", choices=["stub", "mcp"], default="stub",
+                   help="stub = MOCK data (free); mcp = real search through the MCP server")
+    p.add_argument("--mcp-url", default="http://127.0.0.1:8001/mcp")
     p.add_argument("--out-dir", default="output/runs")
     args = p.parse_args(argv)
 
@@ -46,18 +49,26 @@ def main(argv: list[str] | None = None) -> int:
         from .llm import get_llm
         llm = get_llm()
 
-    flow = GTMFlow(llm=llm, out_dir=args.out_dir)
+    if args.tools == "mcp":
+        from .backends import McpBackend
+        factory = lambda n: McpBackend(n, args.mcp_url)  # noqa: E731
+    else:
+        from .backends import StubBackend
+        factory = StubBackend
+    flow = GTMFlow(llm=llm, backend_factory=factory, out_dir=args.out_dir)
     flow.kickoff(inputs={"brief": brief, "limits": {"max_searches": args.max_searches},
                          "data_label": label})
     r = flow.state.report
     v = r["validation"]["stats"]
-    print("\n=== RUN SUMMARY (STUB TOOLS: evidence is MOCK) ===")
+    print(f"\n=== RUN SUMMARY (tools: {r['evidence_source']}"
+          + (", evidence is MOCK)" if r["evidence_source"] == "STUB" else ", REAL evidence)") + " ===")
     print(f"run_id          : {r['run_id']}")
     print(f"status          : {r['status']}")
     print(f"evidence items  : {v['evidence_items']}")
     print(f"claims / uncited: {v['claims']} / {v['uncited']}  (citation rate {v['citation_rate']})")
     print(f"search calls    : {r['research']['search_calls']} of limit {r['research']['search_limit']}")
     print(f"tool calls      : {r['research']['tool_calls']}")
+    print(f"LLM retries     : {len(r['llm_retries'])}")
     print(f"latency         : {r['latency_seconds']} s")
     for w in r["warnings"]:
         print(f"warning         : {w}")

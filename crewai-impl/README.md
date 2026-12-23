@@ -1,4 +1,4 @@
-# Implementation B: CrewAI (Phase 6, stub tools)
+# Implementation B: CrewAI (stub tools, then the shared MCP server)
 
 Four agents (Head Planner, Research, Analyst, Strategy) orchestrated by a CrewAI **Flow**:
 
@@ -6,8 +6,9 @@ Four agents (Head Planner, Research, Analyst, Strategy) orchestrated by a CrewAI
 validate_brief -> plan -> research -> analyze -> strategize -> final_gate
 ```
 
-Phase 6 uses **stub tools** that return MOCK data. Phase 7 swaps them for the shared MCP
-server (the same one the n8n implementation uses) and real SerpAPI search.
+`--tools stub` (default) uses **stub tools** that return MOCK data. `--tools mcp` connects the
+Research Agent to the shared MCP server (the same one the n8n implementation uses) and real
+SerpAPI search, through CrewAI's native MCP support (`mcps=[MCPServerHTTP(...)]`).
 
 ## Run (Ubuntu 24.04 on WSL2)
 
@@ -17,6 +18,12 @@ uv sync
 uv run pytest -q                 # offline tests, no key, no cost
 uv run gtm-crew --fake-llm       # scripted offline model, no key, no cost
 uv run gtm-crew                  # real Gemini agents + STUB tools (needs LLM_API_KEY in .env)
+
+# Phase 7: real search. Start the MCP server first, in another window:
+#   cd mcp-server && uv run gtm-mcp
+uv run gtm-crew --tools mcp                      # real Gemini + real MCP/SerpAPI (<= 6 searches)
+uv run gtm-crew --tools mcp --fake-llm --max-searches 1   # plumbing test, <= 1 search, no Gemini
+RUN_MCP_TESTS=1 uv run pytest tests/test_mcp_integration.py -q   # needs the MCP server; <= 1 search
 ```
 
 Reports are written to `output/runs/<run_id>.json` (git-ignored).
@@ -25,8 +32,18 @@ Reports are written to `output/runs/<run_id>.json` (git-ignored).
 
 - **Evidence is rebuilt from what the save tool really stored**, never from the agent's own
   summary. IDs the agent reports but that were never saved are flagged.
-- **Hard search budget** inside the tool: calls beyond `max_searches` are refused, so a model
-  that ignores the prompt cannot overspend.
+- **Hard search budget**: calls beyond `max_searches` are refused, so a model that ignores the
+  prompt cannot overspend. With MCP this is a CrewAI `before_tool_call` hook that blocks the
+  call before it reaches the server or SerpAPI. Search-type tools are `search_market_information`,
+  `search_competitors`, `get_competitor_information` and `collect_pricing_information`.
+- **Evidence capture with MCP**: an `after_tool_call` hook records each `save_research_evidence`
+  result (id and quality tier issued by the server).
+- **Retries for transient LLM errors** (Gemini 503 "high demand", 429): each step waits and
+  retries (10, 30, 60, 90, 120 s by default; override with `GTM_RETRY_WAITS="10,30,60"`, empty =
+  none). Bad keys, 400/404 and validation errors are not retried. A retried research step resumes
+  with a progress note, and the search budget is run-wide, so retries cannot overspend it.
+  Retries are recorded in the report (`llm_retries`) and shown in the run summary.
+- CrewAI prefixes MCP tool names (`mcp_127_0_0_1_8001_mcp_<tool>`); the code matches on the suffix.
 - **Final gate** is the same check as the n8n version: citation rate (>= 90%), unresolved
   evidence IDs, source-tier mix.
 - Keys come from environment variables only (`LLM_API_KEY`, `LLM_MODEL`).

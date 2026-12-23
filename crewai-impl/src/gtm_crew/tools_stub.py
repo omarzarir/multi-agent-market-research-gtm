@@ -43,6 +43,12 @@ class EvidenceStore:
             self.search_calls += 1
             return True
 
+    def record(self, ev: Evidence) -> None:
+        """Store an item whose id and tier were issued by a real backend (MCP)."""
+        with self._lock:
+            if all(e.evidence_id != ev.evidence_id for e in self.items):
+                self.items.append(ev)
+
     def save(self, **kw: Any) -> Evidence:
         with self._lock:
             digest = hashlib.sha1(

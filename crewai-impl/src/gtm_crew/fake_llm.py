@@ -46,7 +46,7 @@ class FakeLLM(BaseLLM):
         if "You are Head Planner" in system:
             return self._final(self._plan())
         if "You are Research Agent" in system:
-            return self._research(msgs, full)
+            return self._research(msgs, full, system)
         if "You are Analyst Agent" in system:
             return self._final(self._analysis(full))
         if "You are Strategy Agent" in system:
@@ -70,7 +70,14 @@ class FakeLLM(BaseLLM):
                 "deliverables": ["Evidence set", "Analysis", "90-day GTM plan"]}
 
     # ------------------------------------------------------------------ research
-    def _research(self, msgs: list[tuple[str, str]], full: str) -> str:
+    @staticmethod
+    def _tool_name(system: str, base: str) -> str:
+        """The tool's real name as listed in the agent's system prompt (MCP tools are prefixed)."""
+        # other tools' descriptions may mention the plain name, so take the longest match
+        found = re.findall(r"([\w.:\-]*%s)\b" % base, system)
+        return max(found, key=len) if found else base
+
+    def _research(self, msgs: list[tuple[str, str]], full: str, system: str) -> str:
         run_id = re.search(r"RUN_ID: (\S+)", full).group(1)
         budget = int(re.search(r"MAX_SEARCHES: (\d+)", full).group(1))
         done = sum(1 for r, t in msgs if r == "assistant" and "Action:" in t)
@@ -78,14 +85,16 @@ class FakeLLM(BaseLLM):
         n_save = 5
         if done < n_search:
             q = f"mock query {done + 1}"
-            return ('Thought: I need data.\nAction: search_market_information\n'
+            name = self._tool_name(system, "search_market_information")
+            return (f'Thought: I need data.\nAction: {name}\n'
                     f'Action Input: {json.dumps({"query": q, "location": "India"})}')
         k = done - n_search
         if k < n_save:
             args = {"run_id": run_id, "url": f"https://mock.example/finding-{k + 1}",
                     "claim": f"MOCK finding {k + 1}: invented fact for testing.",
                     "quote": f"MOCK quote {k + 1}", "title": f"MOCK page {k + 1}"}
-            return ('Thought: Save this finding.\nAction: save_research_evidence\n'
+            name = self._tool_name(system, "save_research_evidence")
+            return (f'Thought: Save this finding.\nAction: {name}\n'
                     f'Action Input: {json.dumps(args)}')
         ids = sorted(set(EV_RE.findall(full)))
         reported = ids + (["EV-0000000000"] if self.bad_evidence_id else [])
