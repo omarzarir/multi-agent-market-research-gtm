@@ -1,0 +1,23 @@
+[project]
+name = "gtm-report"
+version = "0.1.0"
+description = "Export a GTM run report (n8n or CrewAI) to PDF, Word and Markdown"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["reportlab>=4.0", "python-docx>=1.1"]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[project.scripts]
+gtm-report = "gtm_report.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/gtm_report"]
+
+[tool.pytest.ini_options]
+filterwarnings = ["ignore::DeprecationWarning"]
