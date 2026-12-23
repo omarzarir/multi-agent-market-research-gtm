@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     max_content_chars: int = Field(default=20000, ge=1000)
     cache_ttl_seconds: int = Field(default=86400, ge=0)
     serpapi_cost_per_search_usd: float = Field(default=0.0, ge=0)
+    # Safety cap on LIVE (uncached) SerpAPI searches in a rolling window; 0 = no cap.
+    # It protects the monthly quota from a runaway agent (any client: n8n or CrewAI).
+    search_cap: int = Field(default=0, ge=0)
+    search_cap_window_hours: int = Field(default=24, ge=1)
     log_level: str = "INFO"
 
     @property

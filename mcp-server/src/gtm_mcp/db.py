@@ -8,7 +8,7 @@ import sqlite3
 import threading
 import time
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Iterator
 
@@ -148,6 +148,15 @@ class Database:
                 " VALUES (?,?,?,?,?,?)",
                 (utc_now(), tool, provider, int(ok), latency_ms, est_cost_usd),
             )
+
+    def live_searches_since(self, hours: int) -> int:
+        """Successful LIVE SerpAPI searches in the last ``hours`` (cache hits are not counted)."""
+        cutoff = (datetime.now(timezone.utc) - timedelta(hours=hours)).isoformat(timespec="seconds")
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT COUNT(*) AS n FROM api_usage"
+                " WHERE provider='serpapi' AND ok=1 AND ts >= ?", (cutoff,)).fetchone()
+        return int(row["n"])
 
     def usage_summary(self) -> dict:
         with self._lock:

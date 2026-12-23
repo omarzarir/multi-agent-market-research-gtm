@@ -111,3 +111,50 @@ async def test_input_validation(client):
     assert r.is_error is True
     r = await client.call_tool("search_market_information", {"query": "valid query", "num_results": 50})
     assert r.is_error is True
+
+
+@pytest.mark.anyio
+@respx.mock
+async def test_search_cap_blocks_live_searches_but_not_cache(client, monkeypatch):
+    monkeypatch.setenv("SEARCH_CAP", "2")
+    get_settings.cache_clear()
+    route = respx.get(SERPAPI_URL).mock(return_value=httpx.Response(200, json=SAMPLE))
+    for q in ("cap query one", "cap query two"):
+        r = await client.call_tool("search_market_information", {"query": q})
+        assert r.is_error is False
+    assert route.call_count == 2
+    # third distinct query: refused BEFORE any SerpAPI call
+    try:
+        res = await client.call_tool("search_market_information", {"query": "cap query three"})
+        assert res.is_error is True
+        assert "Search cap reached" in str(res.content)
+    except Exception as exc:  # noqa: BLE001  (the client may raise on a tool error)
+        assert "Search cap reached" in str(exc)
+    assert route.call_count == 2
+    # an already cached query still works
+    r = await client.call_tool("search_market_information", {"query": "cap query one"})
+    assert r.structured_content["cached"] is True and route.call_count == 2
+
+
+def test_live_searches_since_counts_only_successful_live_calls():
+    db = Database(":memory:")
+    db.log_usage(tool="t", provider="serpapi", ok=True, latency_ms=1)
+    db.log_usage(tool="t", provider="serpapi", ok=False, latency_ms=0)   # failed: not billed
+    db.log_usage(tool="t", provider="cache", ok=True, latency_ms=0)      # cache: not billed
+    assert db.live_searches_since(24) == 1
+
+
+@pytest.mark.anyio
+@respx.mock
+async def test_search_cap_also_covers_the_research_tools(client, monkeypatch):
+    monkeypatch.setenv("SEARCH_CAP", "1")
+    get_settings.cache_clear()
+    route = respx.get(SERPAPI_URL).mock(return_value=httpx.Response(200, json=SAMPLE))
+    r = await client.call_tool("collect_pricing_information", {"product_name": "Acme Billing"})
+    assert r.is_error is False and route.call_count == 1
+    try:
+        res = await client.call_tool("get_competitor_information", {"competitor_name": "Acme Billing"})
+        assert res.is_error is True
+    except Exception as exc:  # noqa: BLE001
+        assert "Search cap reached" in str(exc)
+    assert route.call_count == 1

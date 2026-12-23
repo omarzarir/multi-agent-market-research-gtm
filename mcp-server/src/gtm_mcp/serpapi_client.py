@@ -28,6 +28,21 @@ def redact(text: str) -> str:
     return _KEY_RE.sub(r"\1***", text)
 
 
+def check_search_cap(settings, db) -> None:
+    """Refuse a LIVE search once ``search_cap`` searches were made in the rolling window.
+
+    Cache hits never reach this check, so they keep working. 0 means no cap."""
+    cap = settings.search_cap
+    if not cap:
+        return
+    used = db.live_searches_since(settings.search_cap_window_hours)
+    if used >= cap:
+        raise SerpApiError(
+            f"Search cap reached: {used} live searches in the last "
+            f"{settings.search_cap_window_hours} h (cap {cap}). Cached results still work. "
+            "Raise SEARCH_CAP or wait before searching again.")
+
+
 async def serpapi_search(
     settings: Settings,
     *,

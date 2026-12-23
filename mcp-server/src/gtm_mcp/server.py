@@ -14,7 +14,7 @@ from pydantic import Field
 from .config import Settings, configure_logging, get_settings
 from .db import Database, make_key, utc_now
 from .schemas import DateRange, SearchOutput, SearchResultItem
-from .serpapi_client import SerpApiError, serpapi_search
+from .serpapi_client import SerpApiError, check_search_cap, serpapi_search
 from .sources import classify_domain, domain_of
 
 log = logging.getLogger("gtm_mcp.server")
@@ -68,6 +68,10 @@ async def search_market_information(
         db.log_usage(tool="search_market_information", provider="cache", ok=True, latency_ms=0)
         return SearchOutput(**{**cached, "cached": True})
 
+    try:
+        check_search_cap(settings, db)
+    except SerpApiError as exc:
+        raise ToolError(str(exc)) from exc
     try:
         organic, latency_ms = await serpapi_search(
             settings, query=query, num_results=num_results,

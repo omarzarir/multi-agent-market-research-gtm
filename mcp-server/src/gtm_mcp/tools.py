@@ -21,7 +21,7 @@ from .schemas import (CollectPricingOutput, CompetitorCandidate, CompetitorFact,
                       SearchResultItem, ValidateUrlOutput)
 from .security import UrlBlocked
 from .server import get_db, mcp
-from .serpapi_client import SerpApiError, serpapi_search
+from .serpapi_client import SerpApiError, check_search_cap, serpapi_search
 from .sources import classify_domain, classify_url, domain_of
 
 log = logging.getLogger("gtm_mcp.tools")
@@ -49,6 +49,10 @@ async def run_search(query: str, num_results: int, *, tool: str,
     if cached is not None:
         db.log_usage(tool=tool, provider="cache", ok=True, latency_ms=0)
         return SearchOutput(**{**cached, "cached": True})
+    try:
+        check_search_cap(settings, db)
+    except SerpApiError as exc:
+        raise ToolError(str(exc)) from exc
     try:
         organic, latency_ms = await serpapi_search(
             settings, query=query, num_results=num_results,
