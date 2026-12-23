@@ -1,0 +1,71 @@
+"""CLI:  uv run gtm-crew --fake-llm      (offline, free, deterministic)
+       uv run gtm-crew                 (real Gemini, STUB tools, no search cost)
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+
+from dotenv import find_dotenv, load_dotenv
+
+from .flow import DATA_LABEL, GTMFlow
+
+SAMPLE_BRIEF = {
+    "company_name": "SAMPLE: InvoiceBuddy",
+    "product_description": ("A fictional mobile-first invoicing and GST billing app for small "
+                            "retail shops in India."),
+    "industry": "SaaS / accounting and billing software",
+    "geography": "India",
+    "goal": "Plan the first 90 days of a go-to-market launch.",
+    "target_customers": "Small retailers with 1 to 10 employees",
+    "known_competitors": ["Zoho Books", "Vyapar"],
+}
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="gtm-crew", description=__doc__)
+    p.add_argument("--fake-llm", action="store_true",
+                   help="use a scripted offline model (no API key, no cost)")
+    p.add_argument("--brief", help="path to a brief JSON file (default: built-in SAMPLE brief)")
+    p.add_argument("--max-searches", type=int, default=6)
+    p.add_argument("--out-dir", default="output/runs")
+    args = p.parse_args(argv)
+
+    load_dotenv(find_dotenv(usecwd=True))  # finds the repo-root .env; never printed
+
+    if args.brief:
+        brief, label = json.load(open(args.brief, encoding="utf-8")), ""
+    else:
+        brief, label = SAMPLE_BRIEF, DATA_LABEL
+
+    if args.fake_llm:
+        from .fake_llm import FakeLLM
+        llm = FakeLLM()
+    else:
+        from .llm import get_llm
+        llm = get_llm()
+
+    flow = GTMFlow(llm=llm, out_dir=args.out_dir)
+    flow.kickoff(inputs={"brief": brief, "limits": {"max_searches": args.max_searches},
+                         "data_label": label})
+    r = flow.state.report
+    v = r["validation"]["stats"]
+    print("\n=== RUN SUMMARY (STUB TOOLS: evidence is MOCK) ===")
+    print(f"run_id          : {r['run_id']}")
+    print(f"status          : {r['status']}")
+    print(f"evidence items  : {v['evidence_items']}")
+    print(f"claims / uncited: {v['claims']} / {v['uncited']}  (citation rate {v['citation_rate']})")
+    print(f"search calls    : {r['research']['search_calls']} of limit {r['research']['search_limit']}")
+    print(f"tool calls      : {r['research']['tool_calls']}")
+    print(f"latency         : {r['latency_seconds']} s")
+    for w in r["warnings"]:
+        print(f"warning         : {w}")
+    for i in r["validation"]["issues"]:
+        print(f"issue           : {i}")
+    print(f"report file     : {args.out_dir}/{r['run_id']}.json")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
