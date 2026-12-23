@@ -1,0 +1,409 @@
+{
+ "run_id": "run-fixture-n8n",
+ "implementation": "n8n",
+ "evidence_source": "MCP",
+ "status": "completed",
+ "data_label": "TEST FIXTURE - not a real run",
+ "warnings": [
+  "SAMPLE BRIEF - fictional product used for testing",
+  "2 search call(s) refused by the budget guard"
+ ],
+ "validation": {
+  "passed": true,
+  "issues": [],
+  "stats": {
+   "claims": 30,
+   "uncited": 0,
+   "citation_rate": 1.0,
+   "unresolved_ids": 0,
+   "evidence_items": 5,
+   "evidence_tiers": {
+    "primary": 0,
+    "top_tier": 0,
+    "secondary": 0,
+    "unknown": 5
+   },
+   "strong_source_share": 0.0
+  }
+ },
+ "research": {
+  "tool_calls": {
+   "search_market_information": 8,
+   "save_research_evidence": 5
+  },
+  "search_calls": 6,
+  "refused_searches": 2,
+  "reported_not_saved": [],
+  "search_limit": 6,
+  "gaps": [],
+  "notes": "MOCK research finished."
+ },
+ "llm_retries": [],
+ "latency_seconds": 0.2,
+ "brief": {
+  "company_name": "SAMPLE: InvoiceBuddy",
+  "product_description": "A fictional mobile-first invoicing and GST billing app for small retail shops in India.",
+  "industry": "SaaS / accounting and billing software",
+  "geography": "India",
+  "goal": "Plan the first 90 days of a go-to-market launch.",
+  "target_customers": "Small retailers with 1 to 10 employees",
+  "known_competitors": [
+   "Zoho Books",
+   "Vyapar"
+  ]
+ },
+ "plan": {
+  "research_questions": [
+   {
+    "id": "Q1",
+    "question": "What is the market size and growth for mobile billing apps for small retailers in India?",
+    "priority": "high"
+   },
+   {
+    "id": "Q2",
+    "question": "What pain points do small Indian retailers report about GST invoicing?",
+    "priority": "high"
+   },
+   {
+    "id": "Q3",
+    "question": "How do Zoho Books and Vyapar price their plans?",
+    "priority": "high"
+   },
+   {
+    "id": "Q4",
+    "question": "What are the strengths and weaknesses of the main competitors?",
+    "priority": "medium"
+   },
+   {
+    "id": "Q5",
+    "question": "Which channels reach small retailers most cost-effectively?",
+    "priority": "medium"
+   }
+  ],
+  "analysis_goals": [
+   "Competitor table",
+   "Pricing matrix",
+   "SWOT",
+   "4P/7P"
+  ],
+  "deliverables": [
+   "Evidence set",
+   "Analysis",
+   "90-day GTM plan"
+  ]
+ },
+ "evidence": [
+  {
+   "evidence_id": "EV-DEAB8C2867",
+   "claim": "MOCK finding 1: invented fact for testing.",
+   "source_url": "https://vendor1.test-fixture.com/page",
+   "quote": "MOCK quote 1",
+   "title": "Fixture source 1",
+   "published_date": "",
+   "quality_tier": "unknown"
+  },
+  {
+   "evidence_id": "EV-9E2705A9FF",
+   "claim": "MOCK finding 2: invented fact for testing.",
+   "source_url": "https://vendor2.test-fixture.com/page",
+   "quote": "MOCK quote 2",
+   "title": "Fixture source 2",
+   "published_date": "",
+   "quality_tier": "unknown"
+  },
+  {
+   "evidence_id": "EV-AA9A291EFF",
+   "claim": "MOCK finding 3: invented fact for testing.",
+   "source_url": "https://vendor3.test-fixture.com/page",
+   "quote": "MOCK quote 3",
+   "title": "Fixture source 3",
+   "published_date": "",
+   "quality_tier": "unknown"
+  },
+  {
+   "evidence_id": "EV-2F72054D9D",
+   "claim": "MOCK finding 4: invented fact for testing.",
+   "source_url": "https://vendor4.test-fixture.com/page",
+   "quote": "MOCK quote 4",
+   "title": "Fixture source 4",
+   "published_date": "",
+   "quality_tier": "unknown"
+  },
+  {
+   "evidence_id": "EV-7E2E688286",
+   "claim": "MOCK finding 5: invented fact for testing.",
+   "source_url": "https://vendor5.test-fixture.com/page",
+   "quote": "MOCK quote 5",
+   "title": "Fixture source 5",
+   "published_date": "",
+   "quality_tier": "unknown"
+  }
+ ],
+ "analysis": {
+  "market_summary": [
+   {
+    "text": "MOCK: The market is growing.",
+    "evidence_ids": [
+     "EV-DEAB8C2867"
+    ]
+   },
+   {
+    "text": "MOCK: GST compliance drives adoption.",
+    "evidence_ids": [
+     "EV-9E2705A9FF"
+    ]
+   }
+  ],
+  "competitors": [
+   {
+    "name": "Zoho Books",
+    "positioning": "Full accounting suite",
+    "evidence_ids": [
+     "EV-DEAB8C2867"
+    ],
+    "strengths": [
+     {
+      "text": "MOCK: Broad feature set",
+      "evidence_ids": [
+       "EV-DEAB8C2867"
+      ]
+     }
+    ],
+    "weaknesses": [
+     {
+      "text": "MOCK: Complex for tiny shops",
+      "evidence_ids": [
+       "EV-DEAB8C2867"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Vyapar",
+    "positioning": "Mobile-first billing",
+    "evidence_ids": [
+     "EV-7E2E688286"
+    ],
+    "strengths": [
+     {
+      "text": "MOCK: Simple mobile UX",
+      "evidence_ids": [
+       "EV-DEAB8C2867"
+      ]
+     }
+    ],
+    "weaknesses": [
+     {
+      "text": "MOCK: Limited integrations",
+      "evidence_ids": [
+       "EV-DEAB8C2867"
+      ]
+     }
+    ]
+   }
+  ],
+  "pricing_matrix": [
+   {
+    "competitor": "Zoho Books",
+    "plan": "Standard",
+    "price": "MOCK price",
+    "notes": "",
+    "evidence_ids": [
+     "EV-DEAB8C2867"
+    ]
+   },
+   {
+    "competitor": "Vyapar",
+    "plan": "Gold",
+    "price": "MOCK price",
+    "notes": "",
+    "evidence_ids": [
+     "EV-7E2E688286"
+    ]
+   }
+  ],
+  "swot": {
+   "strengths": [
+    {
+     "text": "MOCK: Mobile-first",
+     "evidence_ids": [
+      "EV-DEAB8C2867"
+     ]
+    }
+   ],
+   "weaknesses": [
+    {
+     "text": "MOCK: New brand",
+     "evidence_ids": [
+      "EV-DEAB8C2867"
+     ]
+    }
+   ],
+   "opportunities": [
+    {
+     "text": "MOCK: Unserved micro-retailers",
+     "evidence_ids": [
+      "EV-DEAB8C2867"
+     ]
+    }
+   ],
+   "threats": [
+    {
+     "text": "MOCK: Free tiers",
+     "evidence_ids": [
+      "EV-DEAB8C2867"
+     ]
+    }
+   ]
+  },
+  "marketing_mix": {
+   "product": [
+    {
+     "text": "MOCK: Simple GST invoices",
+     "evidence_ids": [
+      "EV-DEAB8C2867"
+     ]
+    }
+   ],
+   "price": [
+    {
+     "text": "MOCK: Low monthly fee",
+     "evidence_ids": [
+      "EV-DEAB8C2867"
+     ]
+    }
+   ],
+   "place": [
+    {
+     "text": "MOCK: App stores",
+     "evidence_ids": [
+      "EV-DEAB8C2867"
+     ]
+    }
+   ],
+   "promotion": [
+    {
+     "text": "MOCK: Retail associations",
+     "evidence_ids": [
+      "EV-DEAB8C2867"
+     ]
+    }
+   ],
+   "people": [
+    {
+     "text": "MOCK: Local-language support",
+     "evidence_ids": [
+      "EV-DEAB8C2867"
+     ]
+    }
+   ],
+   "process": [
+    {
+     "text": "MOCK: 5-minute onboarding",
+     "evidence_ids": [
+      "EV-DEAB8C2867"
+     ]
+    }
+   ],
+   "physical_evidence": [
+    {
+     "text": "MOCK: Reviews and demos",
+     "evidence_ids": [
+      "EV-DEAB8C2867"
+     ]
+    }
+   ]
+  }
+ },
+ "strategy": {
+  "icp": {
+   "description": "MOCK: owner-run retail shop, 1 to 10 staff",
+   "firmographics": [
+    {
+     "text": "MOCK: 1 to 10 employees",
+     "evidence_ids": [
+      "EV-DEAB8C2867"
+     ]
+    }
+   ],
+   "pain_points": [
+    {
+     "text": "MOCK: Manual GST invoicing",
+     "evidence_ids": [
+      "EV-DEAB8C2867"
+     ]
+    }
+   ]
+  },
+  "value_proposition": {
+   "text": "MOCK: GST invoices in 30 seconds from your phone.",
+   "evidence_ids": [
+    "EV-DEAB8C2867"
+   ]
+  },
+  "messaging": [
+   {
+    "audience": "Shop owner",
+    "message": "MOCK message",
+    "evidence_ids": [
+     "EV-9E2705A9FF"
+    ]
+   }
+  ],
+  "channels": [
+   {
+    "name": "WhatsApp groups",
+    "rationale": "MOCK rationale",
+    "evidence_ids": [
+     "EV-DEAB8C2867"
+    ]
+   }
+  ],
+  "launch_plan": [
+   {
+    "window": "Days 1-30",
+    "objective": "Pilot",
+    "actions": [
+     {
+      "text": "MOCK: Recruit 20 pilot shops",
+      "evidence_ids": [
+       "EV-DEAB8C2867"
+      ]
+     }
+    ]
+   },
+   {
+    "window": "Days 31-60",
+    "objective": "Learn",
+    "actions": [
+     {
+      "text": "MOCK: Fix top 5 issues",
+      "evidence_ids": [
+       "EV-DEAB8C2867"
+      ]
+     }
+    ]
+   },
+   {
+    "window": "Days 61-90",
+    "objective": "Scale",
+    "actions": [
+     {
+      "text": "MOCK: Referral programme",
+      "evidence_ids": [
+       "EV-DEAB8C2867"
+      ]
+     }
+    ]
+   }
+  ],
+  "risks": [
+   {
+    "text": "MOCK: Free competitor tiers",
+    "evidence_ids": [
+     "EV-DEAB8C2867"
+    ]
+   }
+  ]
+ }
+}
