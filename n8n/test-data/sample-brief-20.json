@@ -1,0 +1,10 @@
+{
+  "company_name": "SAMPLE: InvoiceBuddy",
+  "product_description": "A fictional mobile-first invoicing and GST billing app for small retail shops in India.",
+  "industry": "SaaS / accounting and billing software",
+  "geography": "India",
+  "target_customers": "Small retailers with 1 to 10 employees",
+  "goal": "Plan the first 90 days of a go-to-market launch.",
+  "known_competitors": ["Zoho Books", "Vyapar"],
+  "constraints": { "max_searches": 20, "budget_usd": 2 }
+}
