@@ -1,0 +1,19 @@
+flowchart LR
+    MT[Manual Trigger] --> SB[Sample Brief]
+    SB --> VB[Validate Brief]
+    WH[Webhook Brief POST] --> VB
+    VB --> HP[Head Planner agent]
+    HP --> PP[Parse Plan]
+    PP --> RA[Research Agent]
+    RA --> PE[Parse Evidence]
+    PE --> AA[Analyst Agent]
+    AA --> PA[Parse Analysis]
+    PA --> SA[Strategy Agent]
+    SA --> PS[Parse Strategy]
+    PS --> FG[Final Validation Gate]
+    FG --> RW[Respond to Webhook]
+    GM{{Gemini Chat Model}} -.-> HP
+    GM -.-> RA
+    GM -.-> AA
+    GM -.-> SA
+    MC{{MCP Client}} -.-> RA

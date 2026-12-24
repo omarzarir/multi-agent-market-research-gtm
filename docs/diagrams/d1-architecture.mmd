@@ -1,0 +1,45 @@
+flowchart TB
+    subgraph IN[Input]
+        B[Project brief JSON]
+    end
+    subgraph A[Implementation A - n8n]
+        N1[Webhook / Manual Trigger] --> N2[Validate Brief]
+        N2 --> N3[Head Planner]
+        N3 --> N4[Research Agent]
+        N4 --> N5[Analyst Agent]
+        N5 --> N6[Strategy Agent]
+        N6 --> N7[Final Validation Gate]
+    end
+    subgraph C[Implementation B - CrewAI Flow]
+        C1[validate_brief] --> C2[plan]
+        C2 --> C3[research]
+        C3 --> C4[analyze]
+        C4 --> C5[strategize]
+        C5 --> C6[final_gate]
+    end
+    subgraph M[MCP server - 7 tools]
+        T1[search_market_information]
+        T2[search_competitors]
+        T3[get_competitor_information]
+        T4[collect_pricing_information]
+        T5[retrieve_source_content]
+        T6[validate_source_url]
+        T7[save_research_evidence]
+    end
+    DB[(SQLite: evidence, cache, api_usage)]
+    S[SerpAPI]
+    G[Gemini LLM]
+    B --> N1
+    B --> C1
+    N4 -- MCP --> M
+    C3 -- MCP --> M
+    M --> DB
+    M --> S
+    A -. prompts .-> G
+    C -. prompts .-> G
+    N7 --> R[Report JSON]
+    C6 --> R
+    R --> D[Streamlit dashboard]
+    R --> X[gtm-report: PDF, DOCX, Markdown]
+    X --> GD[gtm-gdocs: Google Docs / Drive]
+    R --> K[gtm-kpi: measured KPIs]

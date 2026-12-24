@@ -1,0 +1,17 @@
+flowchart LR
+    R1[3 CrewAI run reports] --> K[gtm-kpi]
+    R2[3 n8n run reports] --> K
+    K --> C[Coverage: AI judge per research question]
+    K --> Q[Source quality: strong source share]
+    K --> L[Broken links: HTTP check of each unique url]
+    K --> T[Latency: per run]
+    K --> P[Reproducibility: overlap of key facts across runs]
+    K --> E[Cost: searches and tokens vs caps]
+    K --> H[Human rubric: NOT MEASURED]
+    C --> O[benchmarks/results/*.md and *.json]
+    Q --> O
+    L --> O
+    T --> O
+    P --> O
+    E --> O
+    H --> O

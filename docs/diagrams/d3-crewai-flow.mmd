@@ -1,0 +1,15 @@
+flowchart TD
+    V[validate_brief] -->|ok| P[plan: Head Planner]
+    V -->|invalid| X1[stop with clear error]
+    P --> R[research: Research Agent + MCP tools]
+    R --> BG{search budget guard}
+    BG -->|within cap| R
+    BG -->|cap reached| A
+    R --> A[analyze: Analyst Agent]
+    A --> S[strategize: Strategy Agent]
+    S --> F[final_gate: validation and source policy]
+    F -->|passed| OK[status: completed]
+    F -->|uncited claims or unresolved ids| NR[status: needs_review]
+    OK --> J[output/runs/run-id.json]
+    NR --> J
+    P -. retries on 503 or timeout .-> P

@@ -1,0 +1,29 @@
+sequenceDiagram
+    participant RA as Research Agent
+    participant MCP as MCP server
+    participant DB as SQLite cache and evidence
+    participant SP as SerpAPI
+    participant WEB as Source website
+    RA->>MCP: search_market_information(query)
+    MCP->>DB: look up cached search
+    alt cache hit
+        DB-->>MCP: cached results (no search billed)
+    else cache miss
+        MCP->>SP: live search (counted against SEARCH_CAP)
+        SP-->>MCP: results
+        MCP->>DB: store results
+    end
+    MCP-->>RA: titles, urls, snippets
+    RA->>MCP: retrieve_source_content(url)
+    MCP->>WEB: fetch page (private networks blocked)
+    WEB-->>MCP: text
+    MCP-->>RA: text, content hash, cached flag
+    RA->>MCP: save_research_evidence(claim, quote, url)
+    MCP->>DB: was this url returned by a search or fetch?
+    alt url never seen
+        MCP-->>RA: error, did you mean the closest real url
+    else url known
+        MCP->>MCP: classify source tier
+        MCP->>DB: save evidence
+        MCP-->>RA: evidence id EV-xxxxxxxxxx
+    end
