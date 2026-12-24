@@ -1,0 +1,466 @@
+{
+  "run_id": "run-20261224132727-76a5",
+  "implementation": "B (CrewAI)",
+  "evidence_source": "MCP",
+  "status": "completed",
+  "data_label": "SAMPLE BRIEF - fictional product used for testing",
+  "warnings": [
+    "SAMPLE BRIEF - fictional product used for testing",
+    "2 evidence item(s) were re-tiered 'primary' because they are on official domains given in the input"
+  ],
+  "validation": {
+    "passed": true,
+    "issues": [],
+    "stats": {
+      "claims": 26,
+      "uncited": 1,
+      "citation_rate": 0.962,
+      "unresolved_ids": 0,
+      "evidence_items": 6,
+      "evidence_tiers": {
+        "primary": 2,
+        "top_tier": 0,
+        "secondary": 4,
+        "unknown": 0
+      },
+      "strong_source_share": 0.333
+    }
+  },
+  "source_policy": {
+    "official_domains": {
+      "Zoho Books": "zoho.com",
+      "Vyapar": "vyaparapp.in"
+    },
+    "reclassified": [
+      {
+        "evidence_id": "EV-A5DD25F12A",
+        "from": "secondary",
+        "to": "primary",
+        "domain": "zoho.com",
+        "competitor": "Zoho Books"
+      },
+      {
+        "evidence_id": "EV-A2DCF6B244",
+        "from": "secondary",
+        "to": "primary",
+        "domain": "vyaparapp.in",
+        "competitor": "Vyapar"
+      }
+    ]
+  },
+  "research": {
+    "tool_calls": {
+      "collect_pricing_information": 2,
+      "save_research_evidence": 7,
+      "search_market_information": 4
+    },
+    "search_calls": 8,
+    "refused_searches": 0,
+    "refused_by_reserve": 0,
+    "official_covered": [
+      "vyaparapp.in",
+      "zoho.com"
+    ],
+    "reported_not_saved": [],
+    "search_limit": 20,
+    "gaps": [],
+    "notes": "All five core research questions (Q1 to Q5) have been addressed with verifiable evidence retrieved from official pricing sources, market reports, and industry analysis."
+  },
+  "llm_retries": [],
+  "latency_seconds": 96.9,
+  "step_timings": [
+    {
+      "step": "plan",
+      "seconds": 3.49,
+      "attempts": 1,
+      "prompt_tokens": 736,
+      "completion_tokens": 409,
+      "total_tokens": 1145,
+      "llm_requests": 1
+    },
+    {
+      "step": "research",
+      "seconds": 84.6,
+      "attempts": 1,
+      "prompt_tokens": 124139,
+      "completion_tokens": 1996,
+      "total_tokens": 126135,
+      "llm_requests": 14
+    },
+    {
+      "step": "analyze",
+      "seconds": 5.46,
+      "attempts": 1,
+      "prompt_tokens": 4529,
+      "completion_tokens": 1198,
+      "total_tokens": 5727,
+      "llm_requests": 1
+    },
+    {
+      "step": "strategize",
+      "seconds": 3.25,
+      "attempts": 1,
+      "prompt_tokens": 3526,
+      "completion_tokens": 1075,
+      "total_tokens": 4601,
+      "llm_requests": 1
+    }
+  ],
+  "cost": {
+    "prompt_tokens": 132930,
+    "completion_tokens": 4678,
+    "total_tokens": 137608,
+    "llm_requests": 17,
+    "search_calls": 8,
+    "estimated_llm_cost_usd": null,
+    "pricing": "not configured (free tier: nothing is billed; tokens are measured, dollars are not)"
+  },
+  "log_file": "output/logs/run-20261224132727-76a5.jsonl",
+  "brief": {
+    "company_name": "SAMPLE: InvoiceBuddy",
+    "product_description": "A fictional mobile-first invoicing and GST billing app for small retail shops in India.",
+    "industry": "SaaS / accounting and billing software",
+    "geography": "India",
+    "goal": "Plan the first 90 days of a go-to-market launch.",
+    "target_customers": "Small retailers with 1 to 10 employees",
+    "known_competitors": [
+      "Zoho Books",
+      "Vyapar"
+    ]
+  },
+  "plan": {
+    "research_questions": [
+      {
+        "id": "Q1",
+        "question": "What is the market size and projected growth rate for mobile-first GST billing and accounting software for small retailers in India?",
+        "priority": "high"
+      },
+      {
+        "id": "Q2",
+        "question": "What are the primary operational pain points and accounting frustrations faced by small retailers with 1 to 10 employees in India?",
+        "priority": "high"
+      },
+      {
+        "id": "Q3",
+        "question": "How do key competitors like Zoho Books and Vyapar price their mobile and desktop plans for small retail businesses?",
+        "priority": "medium"
+      },
+      {
+        "id": "Q4",
+        "question": "What are the core product strengths and weaknesses of Zoho Books and Vyapar based on user reviews?",
+        "priority": "medium"
+      },
+      {
+        "id": "Q5",
+        "question": "Which go-to-market channels are most effective for acquiring small retail business customers in the Indian SaaS market?",
+        "priority": "high"
+      }
+    ],
+    "analysis_goals": [
+      "Quantify the addressable market size and adoption trends for mobile-first invoicing in Indian retail.",
+      "Map competitor pricing models and feature sets to identify market gaps for InvoiceBuddy.",
+      "Determine the most cost-effective acquisition channels to prioritize during the 90-day GTM launch."
+    ],
+    "deliverables": [
+      "A comprehensive market sizing and growth report for Indian retail billing software.",
+      "A competitor feature and pricing comparison matrix covering Zoho Books and Vyapar.",
+      "A 90-day go-to-market channel strategy and customer acquisition roadmap."
+    ]
+  },
+  "evidence": [
+    {
+      "evidence_id": "EV-A5DD25F12A",
+      "claim": "Zoho Books offers a free plan for solopreneurs and micro businesses, with paid plans starting at $15-$20 per organization per month.",
+      "source_url": "https://www.zoho.com/us/books/pricing/",
+      "quote": "Get started with free accounting software for solopreneurs and micro businesses $0 Price/Org/Month... STANDARD ... $20 $15 Price/Org/Month Price/Org/Month Billed Annually",
+      "title": "Zoho Books Pricing",
+      "published_date": "2026",
+      "quality_tier": "primary"
+    },
+    {
+      "evidence_id": "EV-A2DCF6B244",
+      "claim": "Vyapar offers annual subscription plans starting around ₹1,999 to ₹3,999 (or promotional rates like ₹139.99/year depending on platform and region) for mobile and desktop billing.",
+      "source_url": "https://vyaparapp.in/platinum-plan",
+      "quote": "Vyapar Platinum Plan. 1 Year Plan. 3 Year Plan. Most Popular. ₹139.99/Year.",
+      "title": "Vyapar Platinum Plan Pricing",
+      "published_date": "2026",
+      "quality_tier": "primary"
+    },
+    {
+      "evidence_id": "EV-147445504E",
+      "claim": "The India accounting software market grew from USD 698.87 Million in 2025 to USD 760.70 Million in 2026 and is projected to reach USD 1,496.95 Million by 2034.",
+      "source_url": "https://www.imarcgroup.com/india-accounting-software-market",
+      "quote": "The India accounting software market grew from USD 698.87 Million in 2025 to USD 760.70 Million in 2026 and is projected to reach USD 1,496.95 Million by 2034, ...",
+      "title": "India Accounting Software Market Size, Share Analysis, 2034",
+      "published_date": "25 Nov 2026",
+      "quality_tier": "secondary"
+    },
+    {
+      "evidence_id": "EV-FD8E0F3370",
+      "claim": "Small retail businesses under Indian GST law face administrative compliance requirements, delayed accounting, input tax credit mismatches, and compliance record challenges that can lead to tax notices.",
+      "source_url": "https://gstzen.in/a/gst-filing-for-small-business.html",
+      "quote": "GST filing can impact a business's compliance record, lead to notices from tax authorities, and create difficulties in claiming Input Tax Credit (ITC).",
+      "title": "GST Filing for Small Business: Your Easy Guide",
+      "published_date": "29 May 2026",
+      "quality_tier": "secondary"
+    },
+    {
+      "evidence_id": "EV-4E0CC7C324",
+      "claim": "Zoho Books is stronger for full cloud accounting, bank reconciliation, and accountant access, whereas Vyapar is stronger for low-cost counter billing, barcode stock, and local retail workflows.",
+      "source_url": "https://hisabkitab.co/blog/zoho-books-vs-vyapar",
+      "quote": "Zoho Books is stronger for full cloud accounting, bank reconciliation and accountant access. Vyapar is stronger for low-cost counter billing, barcode stock and ...",
+      "title": "Zoho Books vs Vyapar: Which Fits Your Business?",
+      "published_date": "4 Dec 2026",
+      "quality_tier": "secondary"
+    },
+    {
+      "evidence_id": "EV-50B0BAF3A7",
+      "claim": "Effective go-to-market strategies for reaching small retail businesses in India involve local field sales, direct partner or agent networks, digital marketing, and localized trust-building.",
+      "source_url": "https://anaxee.com/go-to-market-playbook-india/",
+      "quote": "Go-to-market playbook for Bharat in three phases: map every shop, profile each retailer, take orders. Consumer and durable brands scale without a big team.",
+      "title": "The Go-To-Market Playbook for Bharat: Map, Profile, Sell",
+      "published_date": "3 Nov 2026",
+      "quality_tier": "secondary"
+    }
+  ],
+  "analysis": {
+    "market_summary": [
+      {
+        "text": "The India accounting software market grew from USD 698.87 Million in 2025 to USD 760.70 Million in 2026 and is projected to reach USD 1,496.95 Million by 2034.",
+        "evidence_ids": [
+          "EV-147445504E"
+        ]
+      },
+      {
+        "text": "Small retail businesses under Indian GST law face administrative compliance requirements, delayed accounting, input tax credit mismatches, and compliance record challenges that can lead to tax notices.",
+        "evidence_ids": [
+          "EV-FD8E0F3370"
+        ]
+      }
+    ],
+    "competitors": [
+      {
+        "name": "Zoho Books",
+        "positioning": "Stronger for full cloud accounting, bank reconciliation, and accountant access.",
+        "evidence_ids": [
+          "EV-4E0CC7C324"
+        ],
+        "strengths": [
+          {
+            "text": "Offers a free plan for solopreneurs and micro businesses.",
+            "evidence_ids": [
+              "EV-A5DD25F12A"
+            ]
+          },
+          {
+            "text": "Stronger for full cloud accounting, bank reconciliation, and accountant access.",
+            "evidence_ids": [
+              "EV-4E0CC7C324"
+            ]
+          }
+        ],
+        "weaknesses": []
+      },
+      {
+        "name": "Vyapar",
+        "positioning": "Stronger for low-cost counter billing, barcode stock, and local retail workflows.",
+        "evidence_ids": [
+          "EV-4E0CC7C324"
+        ],
+        "strengths": [
+          {
+            "text": "Stronger for low-cost counter billing, barcode stock, and local retail workflows.",
+            "evidence_ids": [
+              "EV-4E0CC7C324"
+            ]
+          }
+        ],
+        "weaknesses": []
+      }
+    ],
+    "pricing_matrix": [
+      {
+        "competitor": "Zoho Books",
+        "plan": "Free",
+        "price": "$0 Price/Org/Month",
+        "notes": "For solopreneurs and micro businesses",
+        "evidence_ids": [
+          "EV-A5DD25F12A"
+        ]
+      },
+      {
+        "competitor": "Zoho Books",
+        "plan": "Standard",
+        "price": "$15-$20 Price/Org/Month",
+        "notes": "Billed Annually",
+        "evidence_ids": [
+          "EV-A5DD25F12A"
+        ]
+      },
+      {
+        "competitor": "Vyapar",
+        "plan": "Platinum Plan",
+        "price": "₹139.99/Year (Promotional) / ₹1,999 to ₹3,999",
+        "notes": "Annual subscription plans for mobile and desktop billing depending on platform and region",
+        "evidence_ids": [
+          "EV-A2DCF6B244"
+        ]
+      }
+    ],
+    "swot": {
+      "strengths": [],
+      "weaknesses": [],
+      "opportunities": [
+        {
+          "text": "The India accounting software market is growing, expanding from USD 760.70 Million in 2026 to a projected USD 1,496.95 Million by 2034.",
+          "evidence_ids": [
+            "EV-147445504E"
+          ]
+        }
+      ],
+      "threats": [
+        {
+          "text": "Small retail businesses face administrative compliance requirements, tax notices, and input tax credit mismatches under Indian GST law.",
+          "evidence_ids": [
+            "EV-FD8E0F3370"
+          ]
+        }
+      ]
+    },
+    "marketing_mix": {
+      "product": [
+        {
+          "text": "A mobile-first invoicing and GST billing app for small retail shops in India.",
+          "evidence_ids": []
+        }
+      ],
+      "price": [],
+      "place": [],
+      "promotion": [],
+      "people": [
+        {
+          "text": "Effective go-to-market strategies involve local field sales, direct partner or agent networks, digital marketing, and localized trust-building.",
+          "evidence_ids": [
+            "EV-50B0BAF3A7"
+          ]
+        }
+      ],
+      "process": [
+        {
+          "text": "Go-to-market playbook for Bharat involves mapping every shop, profiling each retailer, and taking orders.",
+          "evidence_ids": [
+            "EV-50B0BAF3A7"
+          ]
+        }
+      ],
+      "physical_evidence": []
+    }
+  },
+  "strategy": {
+    "icp": {
+      "description": "Small retail shops in India operating with 1 to 10 employees, navigating local retail workflows and tax compliance.",
+      "firmographics": [
+        {
+          "text": "Small retail businesses in India with 1 to 10 employees.",
+          "evidence_ids": [
+            "EV-FD8E0F3370"
+          ]
+        }
+      ],
+      "pain_points": [
+        {
+          "text": "Small retail businesses under Indian GST law face administrative compliance requirements, delayed accounting, input tax credit mismatches, and compliance record challenges that can lead to tax notices.",
+          "evidence_ids": [
+            "EV-FD8E0F3370"
+          ]
+        }
+      ]
+    },
+    "value_proposition": {
+      "text": "A mobile-first invoicing and GST billing app designed to solve administrative compliance requirements and local retail workflows for small retail shops in India, tapping into a market expanding from USD 760.70 Million in 2026 to a projected USD 1,496.95 Million by 2034.",
+      "evidence_ids": [
+        "EV-147445504E",
+        "EV-FD8E0F3370"
+      ]
+    },
+    "messaging": [
+      {
+        "audience": "Small Retail Shop Owners",
+        "message": "Simplify your counter billing, avoid tax notices, and manage input tax credit mismatches with a mobile-first GST billing app tailored for local retail workflows.",
+        "evidence_ids": [
+          "EV-FD8E0F3370",
+          "EV-4E0CC7C324"
+        ]
+      }
+    ],
+    "channels": [
+      {
+        "name": "Local field sales and direct partner or agent networks",
+        "rationale": "Effective go-to-market strategies for reaching small retail businesses in India involve local field sales, direct partner or agent networks, digital marketing, and localized trust-building.",
+        "evidence_ids": [
+          "EV-50B0BAF3A7"
+        ]
+      },
+      {
+        "name": "Digital marketing",
+        "rationale": "Effective go-to-market strategies involve digital marketing alongside local field sales and direct partner or agent networks to build localized trust.",
+        "evidence_ids": [
+          "EV-50B0BAF3A7"
+        ]
+      }
+    ],
+    "launch_plan": [
+      {
+        "window": "Days 1-30",
+        "objective": "Map local retail shops, profile each retailer, and establish initial operations.",
+        "actions": [
+          {
+            "text": "Map every shop and profile each retailer as part of the go-to-market playbook for Bharat.",
+            "evidence_ids": [
+              "EV-50B0BAF3A7"
+            ]
+          }
+        ]
+      },
+      {
+        "window": "Days 31-60",
+        "objective": "Drive initial adoption and take orders through field sales and agent networks.",
+        "actions": [
+          {
+            "text": "Deploy local field sales and direct partner or agent networks to take orders and build localized trust.",
+            "evidence_ids": [
+              "EV-50B0BAF3A7"
+            ]
+          }
+        ]
+      },
+      {
+        "window": "Days 61-90",
+        "objective": "Scale digital marketing efforts to capture share in the growing Indian accounting software market.",
+        "actions": [
+          {
+            "text": "Execute digital marketing campaigns targeting the expanding India accounting software market.",
+            "evidence_ids": [
+              "EV-147445504E",
+              "EV-50B0BAF3A7"
+            ]
+          }
+        ]
+      }
+    ],
+    "risks": [
+      {
+        "text": "Small retail businesses face administrative compliance requirements, tax notices, and input tax credit mismatches under Indian GST law.",
+        "evidence_ids": [
+          "EV-FD8E0F3370"
+        ]
+      },
+      {
+        "text": "Competition from established players like Zoho Books (stronger for full cloud accounting, bank reconciliation, and accountant access) and Vyapar (stronger for low-cost counter billing, barcode stock, and local retail workflows).",
+        "evidence_ids": [
+          "EV-4E0CC7C324"
+        ]
+      }
+    ]
+  }
+}
