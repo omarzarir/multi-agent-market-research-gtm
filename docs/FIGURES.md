@@ -32,7 +32,7 @@ Diagrams are in [architecture-diagrams.md](architecture-diagrams.md).
 | 19b | `screenshots/fig19b-google-doc-run-quality-gaps.png` | Appendix B and the gaps reported by the Research Agent. For this run: 20 claims, 1 uncited (95%); 4 evidence items, all secondary; 6 of 6 searches; 3.8 min. The document states that one run cannot prove the KPIs. |
 | 20 | `screenshots/fig20-kpi-crewai.png` | Measured KPIs over 3 CrewAI runs: coverage 93% PASS, source quality 49% **FAIL**, broken links 0% PASS, latency mean 2.1 min PASS, strategy quality NOT MEASURED, reproducibility 51% **FAIL**, cost within caps PASS. |
 | 21 | `screenshots/fig21-kpi-n8n.png` | Measured KPIs over 3 n8n runs: coverage 67% **FAIL**, source quality 0% **FAIL**, broken links 0% PASS, latency mean 1.4 min PASS, strategy quality NOT MEASURED, reproducibility 31% **FAIL**, cost PASS (searches only; n8n reports no tokens). |
-| 22 | `screenshots/fig22-github-repo.png` | The published GitHub repository page. *(added when the repository is published)* |
+| 22 | `screenshots/fig22-github-repo.png` | The published public GitHub repository `omarzarir/multi-agent-market-research-gtm`: folder tree and the start of the README, whose status box states that KPIs failed or were not measured. |
 
 ## Reading the KPI figures honestly
 
