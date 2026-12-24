@@ -1,0 +1,287 @@
+{
+  "kpis": [
+    {
+      "name": "Coverage",
+      "target": ">= 90% questions answered with linked sources",
+      "measured": "67%",
+      "status": "FAIL",
+      "detail": "12/18 questions (LLM-judged, spot-check it); unanswered: run-20261224090443-k08v:Q2, run-20261224090443-k08v:Q5, run-20261224090918-qmsk:Q1, run-20261224090918-qmsk:Q5, run-20261224091043-3u7o:Q2, run-20261224091043-3u7o:Q4"
+    },
+    {
+      "name": "Source quality",
+      "target": ">= 80% top-tier or primary citations",
+      "measured": "0%",
+      "status": "FAIL",
+      "detail": "0/98 citations; 0/17 evidence items strong (n=3 run(s), 17 evidence items in total)"
+    },
+    {
+      "name": "Broken links",
+      "target": "0%",
+      "measured": "0%",
+      "status": "PASS",
+      "detail": "0 broken of 13 unique URLs; 1 blocked (unverified); 0 skipped"
+    },
+    {
+      "name": "Latency",
+      "target": "< 15 min per run",
+      "measured": "max 1.5 min",
+      "status": "PASS",
+      "detail": "mean 1.4 min over 3 run(s)"
+    },
+    {
+      "name": "Strategy quality",
+      "target": "human rubric >= 4/5",
+      "measured": "-",
+      "status": "NOT MEASURED",
+      "detail": "no human ratings yet"
+    },
+    {
+      "name": "Reproducibility",
+      "target": ">= 80% consistent facts",
+      "measured": "31%",
+      "status": "FAIL",
+      "detail": "mean pairwise overlap of key facts over 3 runs; 2 of 9 facts appear in every run"
+    },
+    {
+      "name": "Cost",
+      "target": "within search and token caps",
+      "measured": "searches max 11; tokens not reported; dollars not priced (free tier)",
+      "status": "PASS",
+      "detail": "n=3 run(s)"
+    }
+  ],
+  "coverage_verdicts": {
+    "run-20261224090443-k08v": [
+      {
+        "question_id": "Q1",
+        "question": "What is the current market size and projected compound annual growth rate of mobile-first billing and accounting software for small retail businesses in India?",
+        "answered": true,
+        "evidence_ids": [
+          "EV-893D4B2352"
+        ],
+        "reason": "Evidence provides market size data for accounting software in India."
+      },
+      {
+        "question_id": "Q2",
+        "question": "What are the primary pain points, software adoption barriers, and feature preferences of Indian small retailers with 1 to 10 employees regarding GST compliance and billing?",
+        "answered": false,
+        "evidence_ids": [],
+        "reason": "No evidence discusses the pain points or adoption barriers of Indian small retailers."
+      },
+      {
+        "question_id": "Q3",
+        "question": "How do direct competitors Zoho Books and Vyapar position their products, structure their pricing tiers, and acquire small retail customers in India?",
+        "answered": true,
+        "evidence_ids": [
+          "EV-665A31ECB4",
+          "EV-0BC27649E3"
+        ],
+        "reason": "Evidence outlines pricing details for Vyapar and Zoho."
+      },
+      {
+        "question_id": "Q4",
+        "question": "What indirect competitors, such as traditional desktop accounting software or manual bookkeeping methods, are most frequently used by small retailers in India?",
+        "answered": true,
+        "evidence_ids": [
+          "EV-A5073240AD"
+        ],
+        "reason": "Evidence identifies Tally Solutions as a traditional desktop accounting software used in India."
+      },
+      {
+        "question_id": "Q5",
+        "question": "What are the most effective digital and offline distribution, sales, and marketing channels for reaching small retail shop owners in Tier 1, Tier 2, and Tier 3 Indian cities?",
+        "answered": false,
+        "evidence_ids": [],
+        "reason": "No evidence details distribution, sales, or marketing channels for retail shop owners."
+      },
+      {
+        "question_id": "Q6",
+        "question": "What specific Indian tax regulations, GST e-invoicing mandates, and data security requirements apply to mobile billing applications targeting micro and small enterprises?",
+        "answered": true,
+        "evidence_ids": [
+          "EV-DF01C19A7A"
+        ],
+        "reason": "Evidence outlines GST e-invoicing turnover thresholds in India."
+      },
+      {
+        "question_id": "Q7",
+        "question": "What customer acquisition cost (CAC) and lifetime value (LTV) benchmarks exist for SaaS billing products operating in the Indian SMB market?",
+        "answered": true,
+        "evidence_ids": [
+          "EV-3C4C5C67BF"
+        ],
+        "reason": "Evidence provides a general SaaS benchmark for LTV to CAC ratio."
+      }
+    ],
+    "run-20261224090918-qmsk": [
+      {
+        "question_id": "Q1",
+        "question": "What is the current market size and projected compound annual growth rate (CAGR) of mobile-first billing and accounting software for small retail businesses in India?",
+        "answered": false,
+        "evidence_ids": [],
+        "reason": "Evidence provides total accounting software market size data but does not specify mobile-first billing for small retail businesses or its CAGR."
+      },
+      {
+        "question_id": "Q2",
+        "question": "What are the primary pain points, software adoption barriers, and feature preferences of Indian small retailers with 1 to 10 employees regarding GST compliance and invoicing?",
+        "answered": true,
+        "evidence_ids": [
+          "EV-B0607AA9F1"
+        ],
+        "reason": "Evidence outlines key software adoption barriers and pain points for small retailers such as low digital literacy and cost."
+      },
+      {
+        "question_id": "Q3",
+        "question": "What are the core product offerings, pricing tiers, and acquisition models of direct competitors like Zoho Books and Vyapar, as well as emerging indirect competitors in the Indian retail SaaS space?",
+        "answered": true,
+        "evidence_ids": [
+          "EV-B5931557D3",
+          "EV-3C540F637B"
+        ],
+        "reason": "Evidence details the pricing tiers for direct competitors like Vyapar and Zoho Books."
+      },
+      {
+        "question_id": "Q4",
+        "question": "What pricing models, freemium limits, and subscription price points do Indian small retailers typically accept for mobile business applications?",
+        "answered": true,
+        "evidence_ids": [
+          "EV-B5931557D3"
+        ],
+        "reason": "Evidence provides specific subscription pricing models and free plan details for mobile business applications."
+      },
+      {
+        "question_id": "Q5",
+        "question": "Which sales and marketing channels (e.g., direct digital acquisition, local channel partners, trade associations, or app stores) are most effective for reaching small retail shop owners in India?",
+        "answered": false,
+        "evidence_ids": [],
+        "reason": "No evidence discusses the effectiveness of specific sales and marketing channels for reaching small retail shop owners."
+      },
+      {
+        "question_id": "Q6",
+        "question": "What recent changes to Indian GST regulations, data localization laws, or digital payment mandates impact mobile billing software providers?",
+        "answered": true,
+        "evidence_ids": [
+          "EV-5B1471BB23"
+        ],
+        "reason": "Evidence highlights recent GST e-invoicing thresholds impacting software providers."
+      }
+    ],
+    "run-20261224091043-3u7o": [
+      {
+        "question_id": "Q1",
+        "question": "What is the current market size and projected compound annual growth rate of mobile-first accounting and GST billing software for small retail businesses in India?",
+        "answered": true,
+        "evidence_ids": [
+          "EV-3AA985B7AC",
+          "EV-313F90BBB9"
+        ],
+        "reason": "Evidence provides market size figures and growth projections for the Indian accounting software market."
+      },
+      {
+        "question_id": "Q2",
+        "question": "What are the core pain points, feature requirements, and workflow preferences of Indian small retail shop owners with 1 to 10 employees regarding invoicing and GST compliance?",
+        "answered": false,
+        "evidence_ids": [],
+        "reason": "No evidence discusses the core pain points, feature requirements, or workflow preferences of small retail shop owners."
+      },
+      {
+        "question_id": "Q3",
+        "question": "What are the pricing models, subscription tiers, and free-trial structures currently offered by direct competitors like Zoho Books and Vyapar, as well as indirect billing software competitors in India?",
+        "answered": true,
+        "evidence_ids": [
+          "EV-35FBF59F6E",
+          "EV-D131B2297F"
+        ],
+        "reason": "Evidence details the pricing models, subscription tiers, and free plans for competitors like Vyapar and Zoho Books."
+      },
+      {
+        "question_id": "Q4",
+        "question": "Which digital and offline marketing channels, distribution partnerships, and acquisition strategies are most effective for reaching small retailers in Tier 1, Tier 2, and Tier 3 cities in India?",
+        "answered": false,
+        "evidence_ids": [],
+        "reason": "No evidence provides information regarding marketing channels, distribution partnerships, or acquisition strategies."
+      },
+      {
+        "question_id": "Q5",
+        "question": "What are the recent regulatory changes and e-invoicing mandates introduced by the Government of India that impact small retail shop invoicing and GST filing?",
+        "answered": true,
+        "evidence_ids": [
+          "EV-D4C357389B"
+        ],
+        "reason": "Evidence outlines the e-invoicing mandate turnover limit and scope under GST set by the Government of India."
+      }
+    ]
+  },
+  "links": {
+    "https://www.imarcgroup.com/india-accounting-software-market": {
+      "status": "ok",
+      "code": 200,
+      "note": ""
+    },
+    "https://vyapar.com/pricing": {
+      "status": "ok",
+      "code": 200,
+      "note": ""
+    },
+    "https://www.zoho.com/in/invoice/pricing/": {
+      "status": "ok",
+      "code": 200,
+      "note": ""
+    },
+    "https://www.reddit.com/r/Accounting/comments/1r1raoh/top_5_accounting_software_for_small_businesses_in/": {
+      "status": "ok",
+      "code": 200,
+      "note": ""
+    },
+    "https://tallysolutions.com/gst/e-invoicing-limit-india/?srsltid=AY6E961CpeAiBgd8HyL1zyadBkmmpYQlHunPAb3HT5QJFoh_vuZDsWaH": {
+      "status": "ok",
+      "code": 200,
+      "note": ""
+    },
+    "https://www.chargebee.com/blog/understanding-cac-relevance-saas-company/": {
+      "status": "ok",
+      "code": 200,
+      "note": ""
+    },
+    "https://www.elitetechcorp.com/products/zoho-books/": {
+      "status": "ok",
+      "code": 200,
+      "note": ""
+    },
+    "https://ijrpr.com/uploads/V6ISSUE11/IJRPR56442.pdf": {
+      "status": "blocked",
+      "code": 403,
+      "note": "bot wall: check by hand"
+    },
+    "https://tallysolutions.com/gst/e-invoicing-threshold/?srsltid=AY6E9635Srpjdk1s3n7mEqfAZdPyH2DAILUTWQ4W6YXUEKE5iKiXU_vD": {
+      "status": "ok",
+      "code": 200,
+      "note": ""
+    },
+    "https://my.nzte.govt.nz/article/20240513-setting-up-distribution-and-partnerships-in-india": {
+      "status": "ok",
+      "code": 200,
+      "note": ""
+    },
+    "https://www.marketresearchfuture.com/reports/india-accounting-software-market-58400": {
+      "status": "ok",
+      "code": 200,
+      "note": ""
+    },
+    "https://fortune.com/article/free-accounting-software-plans-compared/": {
+      "status": "ok",
+      "code": 200,
+      "note": ""
+    },
+    "https://layerdots.com/blog/e-invoice-turnover-limit": {
+      "status": "ok",
+      "code": 200,
+      "note": ""
+    }
+  },
+  "runs": [
+    "run-20261224090443-k08v",
+    "run-20261224090918-qmsk",
+    "run-20261224091043-3u7o"
+  ]
+}
