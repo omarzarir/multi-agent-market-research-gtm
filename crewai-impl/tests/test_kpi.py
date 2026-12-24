@@ -136,3 +136,13 @@ def test_cli_on_a_real_flow_report_skips_mock_and_never_claims_unmeasured(tmp_pa
     assert "NOT MEASURED" in out and "Coverage" in out
     # coverage, links, rubric and reproducibility were not measured, so they cannot pass
     assert "Measured 3 of 7" in out or "Measured 4 of 7" in out
+
+
+def test_year_with_full_stop_is_not_a_fact_and_zero_price_equals_free():
+    def rep(price, text):
+        return {"analysis": {"competitors": [], "pricing_matrix": [{"competitor": "Acme", "price": price, "plan": "Basic"}],
+                             "market_summary": [{"text": text}]}}
+    a = kpi.key_facts(rep("Rs 0 per month", "The market grows until 2034."))
+    b = kpi.key_facts(rep("Free", "The market grows until 2034"))
+    assert not any(f.endswith(":2034") for f in a), a
+    assert a == b, (a, b)

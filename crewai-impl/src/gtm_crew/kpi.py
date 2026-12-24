@@ -165,7 +165,7 @@ _NUM = re.compile(r"(\d[\d,]*\.?\d*)\s*(billion|million|bn|mn|crore|lakh|%|perce
 
 
 def _norm_num(s: str) -> str:
-    s = s.replace(",", "")
+    s = s.replace(",", "").rstrip(".")   # "2034." is the year 2034 followed by a full stop
     return s[:-2] if s.endswith(".0") else s
 
 
@@ -180,7 +180,9 @@ def key_facts(report: dict) -> set[str]:
         who = re.sub(r"[^a-z0-9 ]", "", str(row.get("competitor", "")).lower()).strip()
         text = f"{row.get('price', '')}"
         for num, _unit in _NUM.findall(text):
-            facts.add(f"price:{who}:{_norm_num(num)}")
+            n = _norm_num(num)
+            # a price of 0 and the word "free" are the same fact
+            facts.add(f"price:{who}:free" if float(n) == 0 else f"price:{who}:{n}")
         if "free" in text.lower() or "free" in str(row.get("plan", "")).lower():
             facts.add(f"price:{who}:free")
     for claim in a.get("market_summary", []):

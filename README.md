@@ -54,7 +54,7 @@ Free accounts: a Gemini API key and a SerpAPI key (free plan: 250 searches per m
    cd mcp-server && SEARCH_CAP=140 uv run gtm-mcp
    ```
    `SEARCH_CAP` limits live SerpAPI calls per 24 hours (0 = off). Repeated queries are cached for 24 h and cost nothing.
-3. Check the remaining search quota at any time: `python3 scripts/serpapi_quota.py`.
+3. Check the remaining search quota at any time: `cd mcp-server && uv run python ../scripts/serpapi_quota.py`.
 
 ## Run Implementation B (CrewAI)
 
@@ -119,7 +119,7 @@ In short: CrewAI measured 6 of 7 KPIs (4 passed, 2 failed) and n8n measured 6 of
 
 - **Human rubric not collected.** Strategy quality is unmeasured. "Citation rate" in the dashboard is not the capstone "coverage" KPI.
 - **Coverage is judged by an AI model** and varies by about one question between passes.
-- **Source quality and reproducibility failed.** The curated top-tier domain list is a judgement call. Reproducibility on cached searches tests model consistency only, and the KPI calculator has two known small counting bugs (a year written `2034.` counts as a fact; `0` and `free` count as different facts). Fixing both moves CrewAI reproducibility from 51% to about 53%, still a FAIL.
+- **Source quality and reproducibility failed.** The curated top-tier domain list is a judgement call. Reproducibility on cached searches tests model consistency only, and two small counting bugs in the KPI calculator were fixed after the benchmark (a year written `2034.` counted as a fact; `0` and `free` counted as different facts). Re-measured on the same 3 CrewAI runs with no new searches, reproducibility is 53% instead of 51%, still a FAIL. The tables above show the original measurement.
 - **Agents under-report gaps.** An evidence quote is not verified as an exact substring of its source. The MCP server cannot read PDFs.
 - **The two implementations differ.** The n8n planner changes its question set between runs; n8n's search limit is prompt-only (it used 7 of 6 once, now mitigated by the server `SEARCH_CAP`); n8n has no token tracking and no official-domain re-tiering; n8n returns an empty 200 on some failures. The n8n and CrewAI JSON shapes differ and the dashboard translates n8n for display only. `gtm-report` has not been checked with the n8n shape.
 - **Dashboard "n8n vs CrewAI" page** averages every real run on disk (9 CrewAI including early development runs, 3 n8n), not the 3-run benchmark. The official comparison is the benchmark files.
