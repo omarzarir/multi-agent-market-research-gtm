@@ -1,0 +1,60 @@
+{
+  "kpis": [
+    {
+      "name": "Coverage",
+      "target": ">= 90% questions answered",
+      "measured": "-",
+      "status": "NOT MEASURED",
+      "detail": "judge not run (use --judge)"
+    },
+    {
+      "name": "Source quality",
+      "target": ">= 80% top-tier or primary citations",
+      "measured": "0%",
+      "status": "FAIL",
+      "detail": "0/98 citations; 0/17 evidence items strong (n=3 run(s), 17 evidence items in total)"
+    },
+    {
+      "name": "Broken links",
+      "target": "0%",
+      "measured": "-",
+      "status": "NOT MEASURED",
+      "detail": "link check not run (use --links)"
+    },
+    {
+      "name": "Latency",
+      "target": "< 15 min per run",
+      "measured": "max 1.5 min",
+      "status": "PASS",
+      "detail": "mean 1.4 min over 3 run(s)"
+    },
+    {
+      "name": "Strategy quality",
+      "target": "human rubric >= 4/5",
+      "measured": "3.33/5",
+      "status": "FAIL",
+      "detail": "mean of clarity, feasibility, differentiation; 3/3 run(s) rated"
+    },
+    {
+      "name": "Reproducibility",
+      "target": ">= 80% consistent facts",
+      "measured": "31%",
+      "status": "FAIL",
+      "detail": "mean pairwise overlap of key facts over 3 runs; 2 of 9 facts appear in every run"
+    },
+    {
+      "name": "Cost",
+      "target": "within search and token caps",
+      "measured": "searches max 11; tokens not reported; dollars not priced (free tier)",
+      "status": "PASS",
+      "detail": "n=3 run(s)"
+    }
+  ],
+  "coverage_verdicts": null,
+  "links": null,
+  "runs": [
+    "run-20261224090443-k08v",
+    "run-20261224090918-qmsk",
+    "run-20261224091043-3u7o"
+  ]
+}

@@ -81,3 +81,10 @@ On this setup CrewAI gave better coverage, much better source quality and fuller
 more latency. n8n was faster and easier to inspect, but it needs the source rule, token tracking and a fixed
 question set before it could compete on the capstone KPIs. Neither implementation meets the source-quality or
 reproducibility targets yet.
+
+
+## Update, 24 December 2026
+
+- **Human rubric collected** (one rater, the author, who knew which implementation made each run): CrewAI 3.44/5 and n8n 3.33/5. Both are below the 4/5 target (**FAIL**). Ratings are in `benchmarks/rubric/`; supplementary tables are in `benchmarks/results/*-rubric-supplement.*`.
+- **KPI counting fix:** two small bugs in the reproducibility count were fixed. Re-measured on the same 3 CrewAI runs, reproducibility is 53% instead of 51% (still **FAIL**). The tables above show the original measurement.
+- **Source quality:** a prompt change to prefer government and major-research sources was tried on one run and did not help (see the README); it was reverted.
