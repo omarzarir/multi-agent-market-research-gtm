@@ -30,13 +30,13 @@ Diagrams are in [architecture-diagrams.md](architecture-diagrams.md).
 | 18 | `screenshots/fig18-google-doc-first-page.png` | The exported Google Doc (from CrewAI run `bdb2`): title, run id, the "SAMPLE BRIEF" label, section outline, brief table and cited claims. |
 | 19a | `screenshots/fig19a-google-doc-evidence-appendix.png` | The same Google Doc, Appendix A: every evidence id with its tier, source and claim. |
 | 19b | `screenshots/fig19b-google-doc-run-quality-gaps.png` | Appendix B and the gaps reported by the Research Agent. For this run: 20 claims, 1 uncited (95%); 4 evidence items, all secondary; 6 of 6 searches; 3.8 min. The document states that one run cannot prove the KPIs. |
-| 20 | `screenshots/fig20-kpi-crewai.png` | Measured KPIs over 3 CrewAI runs: coverage 93% PASS, source quality 49% **FAIL**, broken links 0% PASS, latency mean 2.1 min PASS, strategy quality NOT MEASURED, reproducibility 51% **FAIL**, cost within caps PASS. |
+| 20 | `screenshots/fig20-kpi-crewai.png` | Measured KPIs over 3 CrewAI runs: coverage 93% PASS, source quality 49% **FAIL**, broken links 0% PASS, latency mean 2.1 min PASS, strategy quality NOT MEASURED, reproducibility 51% **FAIL**, cost within caps PASS. Taken before the later human rating (3.44/5, FAIL) and the KPI counting fix (reproducibility 53%); see the README. |
 | 21 | `screenshots/fig21-kpi-n8n.png` | Measured KPIs over 3 n8n runs: coverage 67% **FAIL**, source quality 0% **FAIL**, broken links 0% PASS, latency mean 1.4 min PASS, strategy quality NOT MEASURED, reproducibility 31% **FAIL**, cost PASS (searches only; n8n reports no tokens). |
 | 22 | `screenshots/fig22-github-repo.png` | The published public GitHub repository `omarzarir/multi-agent-market-research-gtm`: folder tree and the start of the README, whose status box states that KPIs failed or were not measured. |
 
 ## Reading the KPI figures honestly
 
 - Coverage is judged by an AI model and varies by about one question between passes. It is not a human judgement.
-- The human rubric (strategy quality) was **not measured**.
+- The human rubric was collected after the figures were taken (the author as the only rater); see the README.
 - Source quality and reproducibility **failed** for both implementations. They are shown as failed, not tuned to pass.
 - Figures 14-17 are views of individual runs and do not prove any KPI.

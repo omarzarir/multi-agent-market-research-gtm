@@ -14,7 +14,7 @@ Both write the same kind of run report (JSON). A dashboard, a PDF/DOCX/Markdown/
 
 > **Status, in plain words.** The system works end to end and every number below was measured on real runs.
 > It does **not** meet all capstone KPIs. Source quality and reproducibility **failed** for both implementations,
-> coverage failed for n8n, and strategy quality was **not measured** (no human rubric was collected). See [Measured results](#measured-results).
+> coverage failed for n8n, and strategy quality scored 3.44/5 for CrewAI (below the 4/5 target; one rater, the author) and was not measured for n8n. See [Measured results](#measured-results).
 > The test brief is a **SAMPLE** (a fictional product), so the content of the reports is test data, not advice.
 
 ![architecture](docs/diagrams/d1-architecture.png)
@@ -109,15 +109,15 @@ Three real runs per implementation, same sample brief. Method and raw numbers: [
 | Source quality (top-tier or primary citations) | >= 80% | 49% **FAIL** | 0% **FAIL** |
 | Broken links | 0% | 0% PASS | PASS |
 | Latency (brief to drafted GTM) | < 15 min | mean 2.1 min, max 3.4 **PASS** | mean 1.4 min, max 1.5 **PASS** |
-| Strategy quality (human rubric) | >= 4/5 | **NOT MEASURED** | **NOT MEASURED** |
+| Strategy quality (human rubric) | >= 4/5 | 3.44/5 **FAIL** (one rater) | **NOT MEASURED** |
 | Reproducibility (consistent facts across runs) | >= 80% | 51% **FAIL** | 31% **FAIL** |
 | Cost per run | within cap | max 20 searches, 152,875 tokens (cap 400,000) **PASS** | max 11 searches; tokens not reported by n8n |
 
-In short: CrewAI measured 6 of 7 KPIs (4 passed, 2 failed) and n8n measured 6 of 7 (3 passed, 3 failed); strategy quality is the unmeasured one for both. Three runs cannot prove the capstone targets. The failures are shown as measured; the source tier list was not tuned to pass.
+In short: CrewAI measured 7 of 7 KPIs (4 passed, 3 failed) and n8n measured 6 of 7 (3 passed, 3 failed); n8n strategy quality is unmeasured. Three runs cannot prove the capstone targets. The failures are shown as measured; the source tier list was not tuned to pass.
 
 ## Known limitations
 
-- **Human rubric not collected.** Strategy quality is unmeasured. "Citation rate" in the dashboard is not the capstone "coverage" KPI.
+- **Human rubric: one rater, CrewAI only.** The author rated the 3 CrewAI runs on 24 Dec (clarity, feasibility, differentiation; run means 3.67, 3.33, 3.33). The 3 n8n runs were not rated. A single self-rater is not an independent evaluation; ratings are in `benchmarks/rubric/`. "Citation rate" in the dashboard is not the capstone "coverage" KPI.
 - **Coverage is judged by an AI model** and varies by about one question between passes.
 - **Source quality and reproducibility failed.** The curated top-tier domain list is a judgement call. Reproducibility on cached searches tests model consistency only, and two small counting bugs in the KPI calculator were fixed after the benchmark (a year written `2034.` counted as a fact; `0` and `free` counted as different facts). Re-measured on the same 3 CrewAI runs with no new searches, reproducibility is 53% instead of 51%, still a FAIL. The tables above show the original measurement.
 - **A prompt change to improve source quality did not work.** On 24 Dec the Research agent was told to try government and major-research sources first and the Analyst to cite the strongest source. One real run (`benchmarks/trials/`) gave 4 of 28 strong citations (14%) and used only 8 of 20 searches; the three benchmark runs scored 75%, 30% and 37%. One run is noisy, but there was no sign of improvement, so the change was reverted. The tier list was not edited to raise the number.
