@@ -37,6 +37,14 @@ class Run:
         return (self.data.get("validation") or {}).get("stats") or {}
 
     @property
+    def analysis(self) -> dict[str, Any]:
+        return normalize_analysis(self.data.get("analysis") or {})
+
+    @property
+    def strategy(self) -> dict[str, Any]:
+        return normalize_strategy(self.data.get("strategy") or {})
+
+    @property
     def is_mock(self) -> bool:
         src = str(self.data.get("evidence_source", "")).lower()
         if "stub" in src or "mock" in src or "fake" in src:
@@ -138,6 +146,64 @@ def runs_table(runs: list[Run]) -> list[dict[str, Any]]:
             "llm_retries": len(r.data.get("llm_retries") or []),
             "data": "MOCK" if r.is_mock else "real tools",
         })
+    return out
+
+
+# ------------------------------------------------------------------ n8n -> display shape
+# The n8n agents and the CrewAI agents use different JSON shapes for analysis and strategy.
+# These functions only translate for DISPLAY. The report file on disk is never changed.
+_WINDOWS = {"days_0_30": "Days 0-30", "days_31_60": "Days 31-60", "days_61_90": "Days 61-90"}
+
+
+def _claim(x: Any, inherit: list | None = None, plan_item: bool = False) -> dict[str, Any]:
+    if isinstance(x, dict):
+        text = x.get("text") or x.get("point") or x.get("statement") or ""
+        ids = list(x.get("evidence_ids") or [])
+    else:
+        text, ids = str(x or ""), list(inherit or [])
+    return {"text": text, "evidence_ids": ids, "plan_item": plan_item and not ids}
+
+
+def normalize_analysis(a: dict[str, Any]) -> dict[str, Any]:
+    if "competitor_table" not in a:          # already CrewAI shape
+        return a
+    out = dict(a)
+    out["market_summary"] = [_claim(x) for x in a.get("key_findings") or []]
+    comps = []
+    for row in a.get("competitor_table") or []:
+        ids = list(row.get("evidence_ids") or [])
+        comps.append({"name": row.get("competitor"), "positioning": row.get("positioning"),
+                      "evidence_ids": ids,
+                      # n8n lists strengths/weaknesses as plain strings: they inherit the row's ids
+                      "strengths": [_claim(x, ids) for x in row.get("strengths") or []],
+                      "weaknesses": [_claim(x, ids) for x in row.get("weaknesses") or []]})
+    out["competitors"] = comps
+    out["swot"] = {k: [_claim(x) for x in (a.get("swot") or {}).get(k) or []]
+                   for k in ("strengths", "weaknesses", "opportunities", "threats")}
+    mm = a.get("marketing_mix") or {}
+    out["marketing_mix"] = {k: [_claim(x) for x in mm.get(k) or []] for k in mm}
+    return out
+
+
+def normalize_strategy(s: dict[str, Any]) -> dict[str, Any]:
+    if "icps" not in s and not isinstance(s.get("launch_plan"), dict):   # CrewAI shape
+        return s
+    out = dict(s)
+    out["icps"] = [{"name": i.get("name"), "description": i.get("description"),
+                    "firmographics": [],
+                    "pain_points": [_claim(x, i.get("evidence_ids")) for x in i.get("pain_points") or []]}
+                   for i in s.get("icps") or []]
+    vp = s.get("value_proposition")
+    out["value_proposition"] = _claim(vp) if vp else None
+    out["channels"] = [{"name": c.get("channel") or c.get("name"), "rationale": c.get("rationale"),
+                        "evidence_ids": c.get("evidence_ids") or []} for c in s.get("channels") or []]
+    lp = s.get("launch_plan")
+    if isinstance(lp, dict):
+        out["launch_plan"] = [{"window": _WINDOWS.get(k, k), "objective": "",
+                               "actions": [_claim(x, plan_item=True) for x in lp.get(k) or []]}
+                              for k in lp]
+    out["risks"] = [_claim(x, plan_item=True) for x in s.get("risks") or []]
+    out["assumptions"] = [str(x) for x in s.get("assumptions") or []]
     return out
 
 

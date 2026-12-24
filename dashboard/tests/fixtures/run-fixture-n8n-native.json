@@ -1,0 +1,333 @@
+{
+  "run_id": "run-99999999999999-n8nx",
+  "implementation": "n8n",
+  "evidence_source": "MCP",
+  "status": "completed",
+  "data_label": "MOCK fixture in the native n8n shape (tests only)",
+  "warnings": [
+    "SAMPLE BRIEF - fictional product used for testing",
+    "2 search call(s) refused by the budget guard"
+  ],
+  "validation": {
+    "passed": true,
+    "issues": [],
+    "stats": {
+      "claims": 30,
+      "uncited": 0,
+      "citation_rate": 1.0,
+      "unresolved_ids": 0,
+      "evidence_items": 5,
+      "evidence_tiers": {
+        "primary": 0,
+        "top_tier": 0,
+        "secondary": 0,
+        "unknown": 5
+      },
+      "strong_source_share": 0.0
+    }
+  },
+  "research": {
+    "tool_calls": {
+      "search_market_information": 8,
+      "save_research_evidence": 5
+    },
+    "search_calls": 6,
+    "refused_searches": 2,
+    "reported_not_saved": [],
+    "search_limit": 6,
+    "gaps": [],
+    "notes": "MOCK research finished."
+  },
+  "llm_retries": [],
+  "latency_seconds": 0.2,
+  "brief": {
+    "company_name": "SAMPLE: InvoiceBuddy",
+    "product_description": "A fictional mobile-first invoicing and GST billing app for small retail shops in India.",
+    "industry": "SaaS / accounting and billing software",
+    "geography": "India",
+    "goal": "Plan the first 90 days of a go-to-market launch.",
+    "target_customers": "Small retailers with 1 to 10 employees",
+    "known_competitors": [
+      "Zoho Books",
+      "Vyapar"
+    ]
+  },
+  "plan": {
+    "research_questions": [
+      {
+        "id": "Q1",
+        "question": "What is the market size and growth for mobile billing apps for small retailers in India?",
+        "priority": "high"
+      },
+      {
+        "id": "Q2",
+        "question": "What pain points do small Indian retailers report about GST invoicing?",
+        "priority": "high"
+      },
+      {
+        "id": "Q3",
+        "question": "How do Zoho Books and Vyapar price their plans?",
+        "priority": "high"
+      },
+      {
+        "id": "Q4",
+        "question": "What are the strengths and weaknesses of the main competitors?",
+        "priority": "medium"
+      },
+      {
+        "id": "Q5",
+        "question": "Which channels reach small retailers most cost-effectively?",
+        "priority": "medium"
+      }
+    ],
+    "analysis_goals": [
+      "Competitor table",
+      "Pricing matrix",
+      "SWOT",
+      "4P/7P"
+    ],
+    "deliverables": [
+      "Evidence set",
+      "Analysis",
+      "90-day GTM plan"
+    ]
+  },
+  "evidence": [
+    {
+      "evidence_id": "EV-DEAB8C2867",
+      "claim": "MOCK finding 1: invented fact for testing.",
+      "source_url": "https://vendor1.test-fixture.com/page",
+      "quote": "MOCK quote 1",
+      "title": "Fixture source 1",
+      "published_date": "",
+      "quality_tier": "unknown"
+    },
+    {
+      "evidence_id": "EV-9E2705A9FF",
+      "claim": "MOCK finding 2: invented fact for testing.",
+      "source_url": "https://vendor2.test-fixture.com/page",
+      "quote": "MOCK quote 2",
+      "title": "Fixture source 2",
+      "published_date": "",
+      "quality_tier": "unknown"
+    },
+    {
+      "evidence_id": "EV-AA9A291EFF",
+      "claim": "MOCK finding 3: invented fact for testing.",
+      "source_url": "https://vendor3.test-fixture.com/page",
+      "quote": "MOCK quote 3",
+      "title": "Fixture source 3",
+      "published_date": "",
+      "quality_tier": "unknown"
+    },
+    {
+      "evidence_id": "EV-2F72054D9D",
+      "claim": "MOCK finding 4: invented fact for testing.",
+      "source_url": "https://vendor4.test-fixture.com/page",
+      "quote": "MOCK quote 4",
+      "title": "Fixture source 4",
+      "published_date": "",
+      "quality_tier": "unknown"
+    },
+    {
+      "evidence_id": "EV-7E2E688286",
+      "claim": "MOCK finding 5: invented fact for testing.",
+      "source_url": "https://vendor5.test-fixture.com/page",
+      "quote": "MOCK quote 5",
+      "title": "Fixture source 5",
+      "published_date": "",
+      "quality_tier": "unknown"
+    }
+  ],
+  "analysis": {
+    "competitor_table": [
+      {
+        "competitor": "Acme Books",
+        "positioning": "MOCK positioning",
+        "strengths": [
+          "MOCK strength"
+        ],
+        "weaknesses": [
+          "MOCK weakness"
+        ],
+        "pricing": "MOCK",
+        "evidence_ids": [
+          "EV-DEAB8C2867"
+        ]
+      }
+    ],
+    "pricing_matrix": [
+      {
+        "competitor": "Acme Books",
+        "plan": "Free",
+        "price": "Free",
+        "evidence_ids": [
+          "EV-DEAB8C2867"
+        ]
+      }
+    ],
+    "swot": {
+      "strengths": [
+        {
+          "point": "MOCK s",
+          "evidence_ids": [
+            "EV-DEAB8C2867"
+          ]
+        }
+      ],
+      "weaknesses": [
+        {
+          "point": "MOCK w",
+          "evidence_ids": [
+            "EV-DEAB8C2867"
+          ]
+        }
+      ],
+      "opportunities": [
+        {
+          "point": "MOCK o",
+          "evidence_ids": [
+            "EV-9E2705A9FF"
+          ]
+        }
+      ],
+      "threats": [
+        {
+          "point": "MOCK t",
+          "evidence_ids": [
+            "EV-9E2705A9FF"
+          ]
+        }
+      ]
+    },
+    "marketing_mix": {
+      "product": [
+        {
+          "point": "MOCK product",
+          "evidence_ids": [
+            "EV-DEAB8C2867"
+          ]
+        }
+      ],
+      "price": [
+        {
+          "point": "MOCK price",
+          "evidence_ids": [
+            "EV-DEAB8C2867"
+          ]
+        }
+      ],
+      "place": [
+        {
+          "point": "MOCK place",
+          "evidence_ids": [
+            "EV-DEAB8C2867"
+          ]
+        }
+      ],
+      "promotion": [
+        {
+          "point": "MOCK promotion",
+          "evidence_ids": [
+            "EV-DEAB8C2867"
+          ]
+        }
+      ],
+      "people": [
+        {
+          "point": "MOCK people",
+          "evidence_ids": [
+            "EV-DEAB8C2867"
+          ]
+        }
+      ],
+      "process": [
+        {
+          "point": "MOCK process",
+          "evidence_ids": [
+            "EV-DEAB8C2867"
+          ]
+        }
+      ],
+      "physical_evidence": [
+        {
+          "point": "MOCK physical_evidence",
+          "evidence_ids": [
+            "EV-DEAB8C2867"
+          ]
+        }
+      ]
+    },
+    "key_findings": [
+      {
+        "point": "MOCK finding",
+        "evidence_ids": [
+          "EV-DEAB8C2867"
+        ]
+      }
+    ],
+    "gaps": []
+  },
+  "strategy": {
+    "icps": [
+      {
+        "name": "MOCK ICP",
+        "description": "MOCK description",
+        "pain_points": [
+          "MOCK pain"
+        ],
+        "evidence_ids": [
+          "EV-DEAB8C2867"
+        ]
+      }
+    ],
+    "value_proposition": {
+      "statement": "MOCK value",
+      "evidence_ids": [
+        "EV-DEAB8C2867"
+      ]
+    },
+    "messaging": [
+      {
+        "audience": "MOCK",
+        "message": "MOCK msg",
+        "evidence_ids": [
+          "EV-DEAB8C2867"
+        ]
+      }
+    ],
+    "channels": [
+      {
+        "channel": "MOCK channel",
+        "rationale": "MOCK why",
+        "evidence_ids": [
+          "EV-9E2705A9FF"
+        ]
+      }
+    ],
+    "launch_plan": {
+      "days_0_30": [
+        "MOCK a"
+      ],
+      "days_31_60": [
+        "MOCK b"
+      ],
+      "days_61_90": [
+        "MOCK c"
+      ]
+    },
+    "kpis": [
+      {
+        "name": "MOCK kpi",
+        "target": "1",
+        "how_measured": "MOCK"
+      }
+    ],
+    "assumptions": [
+      "MOCK assumption"
+    ],
+    "risks": [
+      "MOCK risk"
+    ]
+  }
+}

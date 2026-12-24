@@ -7,7 +7,7 @@ FX = Path(__file__).parent / "fixtures"
 
 def test_loads_valid_runs_and_skips_bad_files():
     res = load_runs([FX])
-    assert len(res.runs) == 3
+    assert len(res.runs) == 4
     assert {f for f, _ in res.skipped} == {"broken.json", "incomplete.json"}
 
 
@@ -74,3 +74,29 @@ def test_old_report_is_flagged_mock_from_its_evidence_urls():
     run.data["evidence"] = [{"evidence_id": "EV-1", "title": "Vyapar Plans and Pricing",
                              "source_url": "https://vyaparapp.in/pricing"}]
     assert not run.is_mock
+
+
+# ---- n8n native shape is translated for display (the Strategy page used to crash on it)
+def test_n8n_native_shapes_are_translated_for_display():
+    from gtm_dashboard.loader import load_runs
+    res = load_runs([FX])
+    run = next(r for r in res.runs if r.run_id.endswith("n8nx"))
+    a, s = run.analysis, run.strategy
+    assert a["market_summary"][0]["text"] == "MOCK finding"
+    assert a["competitors"][0]["name"] == "Acme Books"
+    assert a["competitors"][0]["strengths"][0]["evidence_ids"]          # inherited from the row
+    assert a["swot"]["strengths"][0]["text"] == "MOCK s"
+    assert s["icps"][0]["pain_points"][0]["text"] == "MOCK pain"
+    assert s["value_proposition"]["text"] == "MOCK value"
+    assert s["channels"][0]["name"] == "MOCK channel"
+    assert [p["window"] for p in s["launch_plan"]] == ["Days 0-30", "Days 31-60", "Days 61-90"]
+    assert s["launch_plan"][0]["actions"][0]["plan_item"] is True
+    # the report on disk is not modified
+    assert "competitor_table" in run.data["analysis"] and "icps" in run.data["strategy"]
+
+
+def test_crewai_shape_is_left_alone():
+    from gtm_dashboard.loader import normalize_analysis, normalize_strategy
+    a = {"competitors": [{"name": "x"}]}
+    s = {"icp": {"description": "d"}, "launch_plan": [{"window": "w"}]}
+    assert normalize_analysis(a) is a and normalize_strategy(s) is s

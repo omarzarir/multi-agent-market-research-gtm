@@ -25,7 +25,12 @@ def claim_list(claims, idx, empty="No items."):
         return
     for c in claims:
         ids = c.get("evidence_ids") or []
-        tag = " ".join(f"`{i}`" for i in ids) if ids else ":red[**uncited**]"
+        if ids:
+            tag = " ".join(f"`{i}`" for i in ids)
+        elif c.get("plan_item"):
+            tag = ":gray[plan item, no citation required]"
+        else:
+            tag = ":red[**uncited**]"
         st.markdown(f"- {escape_md(c.get('text'))} {tag}")
 
 
@@ -85,7 +90,7 @@ def page_evidence(runs, run):
 
 def page_analysis(runs, run):
     st.title("Market analysis")
-    a, idx = run.data.get("analysis") or {}, evidence_index(run)
+    a, idx = run.analysis, evidence_index(run)
     st.subheader("Market summary")
     claim_list(a.get("market_summary"), idx)
     st.subheader("Competitors")
@@ -123,17 +128,23 @@ def page_analysis(runs, run):
 
 def page_strategy(runs, run):
     st.title("Go-to-market strategy")
-    s, idx = run.data.get("strategy") or {}, evidence_index(run)
-    icp = s.get("icp") or {}
+    s, idx = run.strategy, evidence_index(run)
     st.subheader("Ideal customer profile")
-    st.markdown(escape_md(icp.get("description")))
-    l, r = st.columns(2)
-    with l:
-        st.markdown("**Firmographics**")
-        claim_list(icp.get("firmographics"), idx)
-    with r:
-        st.markdown("**Pain points**")
-        claim_list(icp.get("pain_points"), idx)
+    icps = s.get("icps") or ([s["icp"]] if s.get("icp") else [])
+    if not icps:
+        st.caption("No items.")
+    for icp in icps:
+        if icp.get("name"):
+            st.markdown(f"**{escape_md(icp.get('name'))}**")
+        st.markdown(escape_md(icp.get("description")))
+        l, r = st.columns(2)
+        with l:
+            if icp.get("firmographics"):
+                st.markdown("**Firmographics**")
+                claim_list(icp.get("firmographics"), idx)
+        with r:
+            st.markdown("**Pain points**")
+            claim_list(icp.get("pain_points"), idx)
     st.subheader("Value proposition")
     claim_list([s["value_proposition"]] if s.get("value_proposition") else [], idx)
     st.subheader("Messaging")
@@ -147,10 +158,20 @@ def page_strategy(runs, run):
                  hide_index=True, use_container_width=True)
     st.subheader("Launch plan")
     for ph in s.get("launch_plan") or []:
-        st.markdown(f"**{escape_md(ph.get('window'))}: {escape_md(ph.get('objective'))}**")
+        head = escape_md(ph.get("window"))
+        if ph.get("objective"):
+            head += ": " + escape_md(ph.get("objective"))
+        st.markdown(f"**{head}**")
         claim_list(ph.get("actions"), idx)
     st.subheader("Risks")
     claim_list(s.get("risks"), idx)
+    if s.get("kpis"):
+        st.subheader("Plan KPIs")
+        st.dataframe(pd.DataFrame(s["kpis"]), hide_index=True, use_container_width=True)
+    if s.get("assumptions"):
+        st.subheader("Assumptions (labelled by the agent)")
+        for x in s["assumptions"]:
+            st.markdown(f"- {escape_md(x)}")
 
 
 def page_details(runs, run):
