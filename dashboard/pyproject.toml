@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Read-only dashboard for GTM multi-agent run reports (n8n and CrewAI)"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = ["streamlit>=1.40", "pandas>=2.0"]
+dependencies = ["streamlit>=1.50", "pandas>=2.0"]
 
 [dependency-groups]
 dev = ["pytest>=8"]

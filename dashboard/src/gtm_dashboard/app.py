@@ -54,7 +54,7 @@ def page_overview(runs, run):
     c[2].metric("Unresolved IDs", s.get("unresolved_ids", 0))
     c[3].metric("LLM retries", len(run.data.get("llm_retries") or []))
     st.subheader("Capstone KPIs for this run")
-    st.dataframe(pd.DataFrame(kpi_rows(run)), hide_index=True, use_container_width=True)
+    st.dataframe(pd.DataFrame(kpi_rows(run)), hide_index=True, width="stretch")
     st.caption("A single run cannot prove a KPI. Rubric, reproducibility, cost and link checks "
                "come from the Phase 11 benchmark; until then they stay 'not measured'.")
     for w in run.data.get("warnings") or []:
@@ -62,7 +62,7 @@ def page_overview(runs, run):
     for issue in (run.data.get("validation") or {}).get("issues") or []:
         st.error(escape_md(issue))
     st.subheader("All loaded runs")
-    st.dataframe(pd.DataFrame(runs_table(runs)), hide_index=True, use_container_width=True)
+    st.dataframe(pd.DataFrame(runs_table(runs)), hide_index=True, width="stretch")
 
 
 def page_evidence(runs, run):
@@ -109,7 +109,7 @@ def page_analysis(runs, run):
     pm = a.get("pricing_matrix") or []
     if pm:
         st.dataframe(pd.DataFrame([{**p, "evidence_ids": ", ".join(p.get("evidence_ids") or [])}
-                                   for p in pm]), hide_index=True, use_container_width=True)
+                                   for p in pm]), hide_index=True, width="stretch")
     else:
         st.caption("No pricing rows.")
     st.subheader("SWOT")
@@ -155,7 +155,7 @@ def page_strategy(runs, run):
     st.dataframe(pd.DataFrame([{"channel": c.get("name"), "rationale": c.get("rationale"),
                                 "evidence_ids": ", ".join(c.get("evidence_ids") or [])}
                                for c in s.get("channels") or []]),
-                 hide_index=True, use_container_width=True)
+                 hide_index=True, width="stretch")
     st.subheader("Launch plan")
     for ph in s.get("launch_plan") or []:
         head = escape_md(ph.get("window"))
@@ -167,7 +167,7 @@ def page_strategy(runs, run):
     claim_list(s.get("risks"), idx)
     if s.get("kpis"):
         st.subheader("Plan KPIs")
-        st.dataframe(pd.DataFrame(s["kpis"]), hide_index=True, use_container_width=True)
+        st.dataframe(pd.DataFrame(s["kpis"]), hide_index=True, width="stretch")
     if s.get("assumptions"):
         st.subheader("Assumptions (labelled by the agent)")
         for x in s["assumptions"]:
@@ -212,7 +212,7 @@ def page_compare(runs, run):
         strong_source_share=("strong_source_share", "mean"), evidence=("evidence", "mean"),
         searches=("searches", "mean"), latency_s=("latency_s", "mean"),
         llm_retries=("llm_retries", "sum"))
-    st.dataframe(g.round(3), use_container_width=True)
+    st.dataframe(g.round(3), width="stretch")
     missing = {"n8n", "CrewAI"} - set(g.index)
     if missing:
         st.info("No real run loaded for: " + ", ".join(sorted(missing)) +
